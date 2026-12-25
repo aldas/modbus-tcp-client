@@ -8,6 +8,20 @@ use Psr\Log\LoggerInterface;
 
 trait StreamHandler
 {
+    private function checkTransactionId(string $request, string $response): void
+    {
+        if (strlen($request) < 2 || strlen($response) < 2) {
+            throw new IOException('Missing Modbus transaction ID');
+        }
+        if (substr($request, 0, 2) !== substr($response, 0, 2)) {
+            throw new IOException(sprintf(
+                'Unexpected transaction ID: expected %d, received %d',
+                unpack('n', $request)[1],
+                unpack('n', $response)[1]
+            ));
+        }
+    }
+
     /**
      * receiveFrom reads data from multiple streams asynchronously and returns when at least 1 full packet is received
      * NB: return when 1 full packet is silly and you should not use this method for multiple streams.
