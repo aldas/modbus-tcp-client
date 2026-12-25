@@ -79,7 +79,37 @@ class BinaryStreamConnection extends BinaryStreamConnectionProperties
             $packetBytes = $packet->__tostring();
         }
 
-        fwrite($this->stream, $packetBytes, strlen($packetBytes));
+        $remaining = $packetBytes;
+        $deadline = hrtime(true) + $this->getWriteTimeoutSec() * 1e9;
+        while ($remaining !== '') {
+            $written = @fwrite($this->stream, $remaining, strlen($remaining));
+            if ($written === false) {
+                throw new IOException('Failed to write packet');
+            }
+            if ($written === strlen($remaining)) {
+                break;
+            }
+            $protocol = $this->getUri() === null ? $this->getProtocol() : parse_url($this->getUri(), PHP_URL_SCHEME);
+            if (strtolower((string)$protocol) === StreamCreator::TYPE_UDP) {
+                throw new IOException('Incomplete datagram write');
+            }
+
+            $remaining = substr($remaining, $written);
+            $timeout = ($deadline - hrtime(true)) / 1e9;
+            if ($timeout <= 0) {
+                throw new IOException('Write timeout expired');
+            }
+
+            $read = $except = [];
+            $write = [$this->stream];
+            $ready = stream_select($read, $write, $except, (int)$timeout, $this->extractUsec($timeout));
+            if ($ready === false) {
+                throw new IOException('Failed to wait for writable stream');
+            }
+            if ($ready === 0) {
+                throw new IOException('Write timeout expired');
+            }
+        }
 
         $this->logger?->debug('Data sent', unpack('H*', $packetBytes));
 
