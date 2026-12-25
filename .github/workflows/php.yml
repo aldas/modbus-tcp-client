@@ -16,7 +16,7 @@ jobs:
       matrix:
         operating-system: [ubuntu-latest]
         # See https://www.php.net/supported-versions.php
-        php-version: ['8.3', '8.4', '8.5']
+        php-version: ['8.3', '8.4', '8.5', '8.6']
     name: PHP ${{ matrix.php-version }} Test on ${{ matrix.operating-system }}
     steps:
     - uses: actions/checkout@v6
