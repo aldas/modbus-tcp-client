@@ -18,6 +18,7 @@ interface ModbusPacket
     public const REPORT_SERVER_ID = 17; // 0x11
     public const MASK_WRITE_REGISTER = 22; // 0x16
     public const READ_WRITE_MULTIPLE_REGISTERS = 23; // 0x17
+    public const READ_FIFO_QUEUE = 24; // 0x18
 
 
     /**

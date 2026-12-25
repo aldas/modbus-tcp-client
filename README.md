@@ -28,6 +28,7 @@ composer require aldas/modbus-tcp-client
 * FC17 - Report Server ID ([ReportServerIDRequest](src/Packet/ModbusFunction/ReportServerIDRequest.php) / [ReportServerIDResponse](src/Packet/ModbusFunction/ReportServerIDResponse.php))
 * FC22 - Mask Write Register ([MaskWriteRegisterRequest](src/Packet/ModbusFunction/MaskWriteRegisterRequest.php) / [MaskWriteRegisterResponse](src/Packet/ModbusFunction/MaskWriteRegisterResponse.php))
 * FC23 - Read / Write Multiple Registers ([ReadWriteMultipleRegistersRequest](src/Packet/ModbusFunction/ReadWriteMultipleRegistersRequest.php) / [ReadWriteMultipleRegistersResponse](src/Packet/ModbusFunction/ReadWriteMultipleRegistersResponse.php))
+* FC24 - Read FIFO Queue ([ReadFifoQueueRequest](src/Packet/ModbusFunction/ReadFifoQueueRequest.php) / [ReadFifoQueueResponse](src/Packet/ModbusFunction/ReadFifoQueueResponse.php), [example](examples/fc24.php))
 
 ### Utility functions
 
