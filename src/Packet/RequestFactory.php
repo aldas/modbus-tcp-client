@@ -8,6 +8,7 @@ use ModbusTcpClient\Exception\ModbusException;
 use ModbusTcpClient\Packet\ModbusFunction\GetCommEventCounterRequest;
 use ModbusTcpClient\Packet\ModbusFunction\MaskWriteRegisterRequest;
 use ModbusTcpClient\Packet\ModbusFunction\ReadCoilsRequest;
+use ModbusTcpClient\Packet\ModbusFunction\ReadExceptionStatusRequest;
 use ModbusTcpClient\Packet\ModbusFunction\ReadHoldingRegistersRequest;
 use ModbusTcpClient\Packet\ModbusFunction\ReadInputDiscretesRequest;
 use ModbusTcpClient\Packet\ModbusFunction\ReadInputRegistersRequest;
@@ -50,6 +51,8 @@ class RequestFactory
                 return WriteSingleCoilRequest::parse($binaryString);
             case ModbusPacket::WRITE_SINGLE_REGISTER: // 6 (0x06)
                 return WriteSingleRegisterRequest::parse($binaryString);
+            case ModbusPacket::READ_EXCEPTION_STATUS:
+                return ReadExceptionStatusRequest::parse($binaryString);
             case ModbusPacket::GET_COMM_EVENT_COUNTER: // 11 (0x0B)
                 return GetCommEventCounterRequest::parse($binaryString);
             case ModbusPacket::WRITE_MULTIPLE_COILS: // 15 (0x0F)
