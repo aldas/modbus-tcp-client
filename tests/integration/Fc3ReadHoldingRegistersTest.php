@@ -22,15 +22,15 @@ class Fc3ReadHoldingRegistersTest extends MockServerTestCase
 
         $packetWithoutTransactionId = substr($clientSentData[0], 4);
         $this->assertEquals('00000006000301000001', $packetWithoutTransactionId);
-        $this->assertCount(4, $logger->data);
 
         $check = [
             'Connected',
             'Data sent',
             'Polling data',
-            // last one is changing due resource identifier
         ];
-        $this->assertCount(4, $logger->data);
+        // Each read (header, body and any fragments) logs a poll and its data.
+        $this->assertGreaterThanOrEqual(6, count($logger->data));
+        $this->assertStringContainsString('received data', end($logger->data));
         foreach ($check as $key => $value) {
             $this->assertSame($value, $logger->data[$key]);
         }
