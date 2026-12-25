@@ -7,6 +7,7 @@ namespace ModbusTcpClient\Packet;
 use ModbusTcpClient\Exception\ModbusException;
 use ModbusTcpClient\Exception\ParseException;
 use ModbusTcpClient\Packet\ModbusFunction\GetCommEventCounterResponse;
+use ModbusTcpClient\Packet\ModbusFunction\GetCommEventLogResponse;
 use ModbusTcpClient\Packet\ModbusFunction\MaskWriteRegisterResponse;
 use ModbusTcpClient\Packet\ModbusFunction\ReadCoilsResponse;
 use ModbusTcpClient\Packet\ModbusFunction\ReadHoldingRegistersResponse;
@@ -63,6 +64,8 @@ class ResponseFactory
                 return new WriteSingleRegisterResponse($rawData, $unitId, $transactionId);
             case ModbusPacket::GET_COMM_EVENT_COUNTER: // 11 (0x0B)
                 return new GetCommEventCounterResponse($rawData, $unitId, $transactionId);
+            case ModbusPacket::GET_COMM_EVENT_LOG:
+                return new GetCommEventLogResponse($rawData, $unitId, $transactionId);
             case ModbusPacket::WRITE_MULTIPLE_COILS: // 15 (0x0F)
                 return new WriteMultipleCoilsResponse($rawData, $unitId, $transactionId);
             case ModbusPacket::WRITE_MULTIPLE_REGISTERS: // 16 (0x10)
