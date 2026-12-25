@@ -43,7 +43,8 @@ jobs:
 
     - name: Upload coverage to Codecov
       if: matrix.php-version == '8.5' &&  matrix.operating-system == 'ubuntu-latest'
-      uses: codecov/codecov-action@v5
+      # https://github.com/codecov/codecov-action/releases/tag/v7.2.0
+      uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32
       with:
         token: ${{ secrets.CODECOV_TOKEN }}
         files: ./report/coverage.xml
