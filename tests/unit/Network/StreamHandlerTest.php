@@ -7,6 +7,9 @@ class MockData
     // $loopForever makes mock return always same data from stream/fread. microtime returns still current time
     public static $loopForever = false;
 
+    public static $writes = null;
+    public static $buffers = [];
+
     public static $fread = null;
     public static $freadCounter = 0;
 
@@ -18,6 +21,16 @@ class MockData
 
     public static $stream_socket_client = null;
     public static $stream_socket_clientCounter = 0;
+}
+
+function fwrite($handle, $data, $length = null)
+{
+    if (MockData::$writes === null) {
+        return \fwrite($handle, $data, $length);
+    }
+
+    MockData::$buffers[] = $data;
+    return array_shift(MockData::$writes);
 }
 
 /**
@@ -74,6 +87,7 @@ function stream_select(array &$read, array &$write, array &$except, $tv_sec, $tv
 
 namespace Tests\unit\Network;
 
+use ModbusTcpClient\Network\BinaryStreamConnection;
 use ModbusTcpClient\Network\IOException;
 use ModbusTcpClient\Network\MockData;
 use ModbusTcpClient\Network\StreamHandler;
@@ -90,9 +104,50 @@ class StreamHandlerTest extends TestCase
         MockData::$microtimeCounter = 0;
         MockData::$stream_selectCounter = 0;
 
+        MockData::$writes = null;
+        MockData::$buffers = [];
         MockData::$fread = null;
         MockData::$microtime = null;
         MockData::$stream_select = null;
+    }
+
+    private function connectionForWriting(string $protocol = 'tcp'): BinaryStreamConnection
+    {
+        return BinaryStreamConnection::getBuilder()
+            ->setHost('localhost')
+            ->setProtocol($protocol)
+            ->setCreateStreamCallback(fn () => fopen('php://temp', 'w+'))
+            ->build()->connect();
+    }
+
+    public function testFailedWrite(): void
+    {
+        MockData::$writes = [false];
+        $this->expectException(IOException::class);
+        $this->connectionForWriting()->send('abc');
+    }
+
+    public function testPartialWrite(): void
+    {
+        MockData::$writes = [1, 2];
+        MockData::$stream_select = [1];
+        $this->connectionForWriting()->send('abc');
+        $this->assertSame(['abc', 'bc'], MockData::$buffers);
+    }
+
+    public function testWriteTimeout(): void
+    {
+        MockData::$writes = [0];
+        MockData::$stream_select = [0];
+        $this->expectException(IOException::class);
+        $this->connectionForWriting()->send('abc');
+    }
+
+    public function testPartialDatagramWrite(): void
+    {
+        MockData::$writes = [1];
+        $this->expectException(IOException::class);
+        $this->connectionForWriting('udp')->send('abc');
     }
 
     public function testReturnData()
