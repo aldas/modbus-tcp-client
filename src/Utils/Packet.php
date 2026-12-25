@@ -75,6 +75,25 @@ final class Packet
             case ModbusPacket::WRITE_MULTIPLE_REGISTERS: // unit id (1) + function code (1) + start address (2) + count of registers written (2)
                 $responseBytesLen = 6;
                 break;
+            case ModbusPacket::ENCAPSULATED_INTERFACE_TRANSPORT:
+                if (ord($binaryData[2]) !== 0x0E) {
+                    throw new IOException('Unsupported MEI type');
+                }
+                if ($length < 8) {
+                    return false;
+                }
+                $responseBytesLen = 8;
+                $count = ord($binaryData[7]);
+                for ($i = 0; $i < $count; $i++) {
+                    if ($length < $responseBytesLen + 2) {
+                        return false;
+                    }
+                    $responseBytesLen += 2 + ord($binaryData[$responseBytesLen + 1]);
+                    if ($responseBytesLen > 254) {
+                        throw new IOException('Device identification response exceeds the RTU frame limit');
+                    }
+                }
+                break;
             case ModbusPacket::MASK_WRITE_REGISTER:
                 $responseBytesLen = 8; // unit id (1) + function code (1) + start address (2) + AND mask (2) + OR mask (2)
                 break;

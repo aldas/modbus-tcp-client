@@ -29,6 +29,10 @@ composer require aldas/modbus-tcp-client
 * FC22 - Mask Write Register ([MaskWriteRegisterRequest](src/Packet/ModbusFunction/MaskWriteRegisterRequest.php) / [MaskWriteRegisterResponse](src/Packet/ModbusFunction/MaskWriteRegisterResponse.php))
 * FC23 - Read / Write Multiple Registers ([ReadWriteMultipleRegistersRequest](src/Packet/ModbusFunction/ReadWriteMultipleRegistersRequest.php) / [ReadWriteMultipleRegistersResponse](src/Packet/ModbusFunction/ReadWriteMultipleRegistersResponse.php))
 
+### Encapsulated interface transport
+
+* FC43/14 - Read Device Identification ([ReadDeviceIdentificationRequest](src/Packet/ModbusFunction/ReadDeviceIdentificationRequest.php) / [ReadDeviceIdentificationResponse](src/Packet/ModbusFunction/ReadDeviceIdentificationResponse.php), [example](examples/fc43.php))
+
 ### Utility functions
 
 * [Packet::isCompleteLength](src/Utils/Packet.php) - checks if data is complete Modbus TCP request or response packet
