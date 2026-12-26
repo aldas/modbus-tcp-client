@@ -12,6 +12,7 @@ interface ModbusPacket
     public const READ_INPUT_REGISTERS = 4; // 0x04
     public const WRITE_SINGLE_COIL = 5; // 0x05
     public const WRITE_SINGLE_REGISTER = 6; // 0x06
+    public const READ_EXCEPTION_STATUS = 7; // 0x07
     public const GET_COMM_EVENT_COUNTER = 11; // 0x0B
     public const WRITE_MULTIPLE_COILS = 15; // 0x0F
     public const WRITE_MULTIPLE_REGISTERS = 16; // 0x10
