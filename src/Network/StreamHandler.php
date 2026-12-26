@@ -53,8 +53,12 @@ trait StreamHandler
                 (int)$timeout,
                 $timeoutUsec
             );
-            if (false == $modifiedStreams) {
+            if (false === $modifiedStreams) {
                 throw new IOException('stream_select interrupted by an incoming signal');
+            }
+
+            if (0 === $modifiedStreams) {
+                throw new IOException('Read total timeout expired');
             }
 
             $logger?->debug('Polling data');
