@@ -172,7 +172,7 @@ class StreamHandlerTest extends TestCase
         $this->expectExceptionMessage("Read total timeout expired");
         $this->expectException(IOException::class);
 
-        MockData::$fread = [null];
+        MockData::$fread = [''];
         MockData::$microtime = [0, 100];
         MockData::$stream_select = ['x'];
 
@@ -191,7 +191,7 @@ class StreamHandlerTest extends TestCase
     public function testNoExceptionFromNoData()
     {
         $packet = "\xda\x87\x00\x00\x00\x03\x00\x81\x03";
-        MockData::$fread = [null, $packet]; // second read returns all packet bytes
+        MockData::$fread = ['', $packet]; // second read returns all packet bytes
         MockData::$microtime = [0, 0.001, 0.0002, 0.0003];
         MockData::$stream_select = ['x', 'x'];
 

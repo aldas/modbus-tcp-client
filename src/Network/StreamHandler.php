@@ -4,14 +4,13 @@ declare(strict_types=1);
 
 namespace ModbusTcpClient\Network;
 
+use ModbusTcpClient\Utils\Packet;
 use Psr\Log\LoggerInterface;
 
 trait StreamHandler
 {
     /**
-     * receiveFrom reads data from multiple streams asynchronously and returns when at least 1 full packet is received
-     * NB: return when 1 full packet is silly and you should not use this method for multiple streams.
-     * for "backwards compatibility" this is not changed/fixed atm
+     * Read one response per stream, preserving any following TCP frames.
      *
      * @param resource[] $readStreams
      * @param float|null $timeout
@@ -32,6 +31,12 @@ trait StreamHandler
         }
 
         $result = [];
+        $tcpStreams = [];
+        if ($this->getIsCompleteCallback() === [Packet::class, 'isCompleteLength']) {
+            foreach ($readStreams as $index => $stream) {
+                $tcpStreams[$index] = str_starts_with(stream_get_meta_data($stream)['stream_type'], 'tcp_socket');
+            }
+        }
         $lastAccess = microtime(true);
         $timeoutUsec = (int)(($timeout - (int)$timeout) * 1e6);
         $write = [];
@@ -65,20 +70,33 @@ trait StreamHandler
 
                 $streamIndex = $streamMap[$streamId] ?? null;
                 if ($streamIndex !== null) {
-                    $data = fread($stream, 256); // read max 256 bytes
+                    $length = 256;
+                    if ($tcpStreams[$streamIndex] ?? false) {
+                        // Leave any subsequent frames in the stream buffer for the next receive().
+                        $buffer = $result[$streamIndex] ?? '';
+                        $size = strlen($buffer);
+                        $length = 6 - $size;
+                        if ($size >= 6) {
+                            $bodyLength = unpack('n', $buffer, 4)[1];
+                            if ($bodyLength < 2 || $bodyLength > 254) {
+                                throw new IOException('Invalid Modbus TCP frame length');
+                            }
+                            $length += $bodyLength;
+                        }
+                    }
+                    $data = fread($stream, $length);
                     if ($data === false) {
                         throw new IOException('fread error during receiveFrom');
                     }
-                    if (!empty($data)) {
+                    if ($data !== '') {
                         $logger?->debug("Stream {$streamId} @ index: {$streamIndex} received data: ", unpack('H*', $data));
                         $packetData = ($result[$streamIndex] ?? b'') . $data;
                         $result[$streamIndex] = $packetData;
 
-                        // MODBUS SPECIFIC PART: if we received complete packet to at least one stream we were waiting
-                        // then it is good enough stream_select cycle
                         if ($this->getIsCompleteCallback()($packetData, $streamIndex)) {
                             // happy path, got exactly what we expect
                             // or response is an modbus error packet. nothing to wait anymore
+                            unset($readStreams[$streamIndex]);
                             $responsesToWait--;
 
                             $dataReceived = true;
