@@ -15,4 +15,4 @@ echo 'RTU request: ' . bin2hex(RtuConverter::toRtu($request)) . PHP_EOL;
 $packet = hex2bin('01076de3dd');
 /** @var ReadExceptionStatusResponse $response */
 $response = RtuConverter::fromRtuOrThrow($packet);
-printf("Exception status: 0x%02X\n", $response->getStatus());
+printf("Exception status: 0x%02X\n", $response->getExceptionStatus());

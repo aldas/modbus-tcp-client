@@ -25,7 +25,11 @@ class ReadExceptionStatusTest extends TestCase
         $parsed = RequestFactory::parseRequest(hex2bin('007b000000020107'));
         $this->assertInstanceOf(ReadExceptionStatusRequest::class, $parsed);
         $this->assertSame('007b000000020107', $parsed->toHex());
-        $this->assertInstanceOf(ErrorResponse::class, RequestFactory::parseRequest(hex2bin('007b00000003010700')));
+        $error = RequestFactory::parseRequest(hex2bin('007b00000003010700'));
+        $this->assertInstanceOf(ErrorResponse::class, $error);
+        $this->assertSame(3, $error->getErrorCode());
+        $this->assertSame(123, $error->getHeader()->getTransactionId());
+        $this->assertSame(1, $error->getHeader()->getUnitId());
     }
 
     public function testResponse(): void
@@ -33,7 +37,7 @@ class ReadExceptionStatusTest extends TestCase
         $response = ResponseFactory::parseResponse(hex2bin('007b0000000301076d'));
         $this->assertInstanceOf(ReadExceptionStatusResponse::class, $response);
         $this->assertSame('007b0000000301076d', $response->toHex());
-        $this->assertSame(0x6d, $response->getStatus());
+        $this->assertSame(0x6d, $response->getExceptionStatus());
     }
 
     public function testFragmentedRtuResponse(): void
@@ -45,7 +49,7 @@ class ReadExceptionStatusTest extends TestCase
         $this->assertTrue(Packet::isCompleteLengthRTU($packet));
         $response = RtuConverter::fromRtu($packet);
         $this->assertInstanceOf(ReadExceptionStatusResponse::class, $response);
-        $this->assertSame(0x6d, $response->getStatus());
+        $this->assertSame(0x6d, $response->getExceptionStatus());
 
         $this->expectException(IOException::class);
         Packet::isCompleteLengthRTU($packet . "\x00");

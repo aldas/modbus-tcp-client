@@ -69,8 +69,8 @@ final class Packet
                 // next is N bytes of data that should match 3rd byte value
                 $responseBytesLen = 3 + ord($binaryData[2]);
                 break;
-            case ModbusPacket::READ_EXCEPTION_STATUS:
-                $responseBytesLen = 3; // unit ID, function code and exception status
+            case ModbusPacket::READ_EXCEPTION_STATUS: // 7 (0x07)
+                $responseBytesLen = 3; // unit ID (1), function code (1) and exception status (1)
                 break;
             case ModbusPacket::WRITE_SINGLE_COIL: // unit id (1) + function code (1) + start address (2) + coil data (2)
             case ModbusPacket::WRITE_SINGLE_REGISTER: // unit id (1) + function code (1) + start address (2) + register data (2)

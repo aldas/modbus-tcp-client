@@ -62,7 +62,7 @@ class ResponseFactory
                 return new WriteSingleCoilResponse($rawData, $unitId, $transactionId);
             case ModbusPacket::WRITE_SINGLE_REGISTER: // 6 (0x06)
                 return new WriteSingleRegisterResponse($rawData, $unitId, $transactionId);
-            case ModbusPacket::READ_EXCEPTION_STATUS:
+            case ModbusPacket::READ_EXCEPTION_STATUS: // 7 (0x07)
                 return new ReadExceptionStatusResponse($rawData, $unitId, $transactionId);
             case ModbusPacket::GET_COMM_EVENT_COUNTER: // 11 (0x0B)
                 return new GetCommEventCounterResponse($rawData, $unitId, $transactionId);
