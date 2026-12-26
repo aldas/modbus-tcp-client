@@ -49,7 +49,7 @@ class ModbusApplicationHeader
 
         $this->length = $length + 1; // + 1 is for unitId size
         $this->unitId = $unitId;
-        $this->transactionId = $transactionId ?: random_int(1, Types::MAX_VALUE_UINT16);
+        $this->transactionId = $transactionId ?? random_int(1, Types::MAX_VALUE_UINT16);
     }
 
     /**
