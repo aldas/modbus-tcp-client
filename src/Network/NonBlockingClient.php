@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace ModbusTcpClient\Network;
 
+use Io\Poll\Context;
+use Io\Poll\Event;
 use ModbusTcpClient\Composer\Request;
 use ModbusTcpClient\Exception\ModbusException;
 use ModbusTcpClient\Packet\ErrorResponse;
@@ -12,12 +14,15 @@ use ModbusTcpClient\Packet\ModbusResponse;
 use ModbusTcpClient\Packet\ProtocolDataUnitRequest;
 use ModbusTcpClient\Packet\ResponseFactory;
 use ModbusTcpClient\Utils\Packet;
+use StreamPollHandle;
+use Time\Duration;
 
 class NonBlockingClient
 {
     use StreamHandler;
 
     public const OPT_FLAT_REQUEST_RESPONSE = 'flatRequestResponse';
+    public const OPT_USE_IO_POLL = 'useIoPoll';
     public const OPT_THROW_ON_ERROR = 'throwOnError';
 
     /**
@@ -68,10 +73,7 @@ class NonBlockingClient
                 $readStreams[$indexOrKey] = $connection->getStream();
             }
 
-            $logger = $options['logger'] ?? null;
-            $readTimeoutSec = $options['readTimeoutSec'] ?? null;
-
-            $responsePackets = $this->receiveFrom($readStreams, $readTimeoutSec, $logger);
+            $responsePackets = $this->receiveBatch($readStreams, $options);
 
             // extract values and match them old indexes as function argument had to maintain reliable 'order'
             $result = [];
@@ -137,10 +139,7 @@ class NonBlockingClient
                 $readStreams[$indexOrKey] = $connection->getStream();
             }
 
-            $logger = $options['logger'] ?? null;
-            $readTimeoutSec = $options['readTimeoutSec'] ?? null;
-
-            $responsePackets = $this->receiveFrom($readStreams, $readTimeoutSec, $logger);
+            $responsePackets = $this->receiveBatch($readStreams, $options);
 
             // extract values and match them old indexes as function argument had to maintain reliable 'order'
             $result = [];
@@ -208,6 +207,67 @@ class NonBlockingClient
             return array_merge($this->options, $options);
         }
         return $this->options;
+    }
+
+    /**
+     * @param resource[] $streams
+     * @param array<string, mixed> $options
+     * @return string[]
+     */
+    private function receiveBatch(array $streams, array $options): array
+    {
+        $logger = $options['logger'] ?? null;
+        $timeout = $options['readTimeoutSec'] ?? null;
+
+        if (empty($options[self::OPT_USE_IO_POLL]) || \count($streams) < 2
+            || !class_exists(Context::class) || !class_exists(StreamPollHandle::class)
+            || !class_exists(Event::class) || !class_exists(Duration::class)) {
+            return $this->receiveFrom($streams, $timeout, $logger);
+        }
+
+        $poll = new Context();
+        foreach ($streams as $key => $stream) {
+            $poll->add(new StreamPollHandle($stream), [Event::Read], $key);
+        }
+
+        $responses = [];
+        $remaining = \count($streams);
+        $isComplete = $this->getIsCompleteCallback();
+        $timeoutNs = (int)(($timeout ?? 0.3) * 1e9);
+        $deadline = hrtime(true) + $timeoutNs;
+        while ($remaining > 0) {
+            $ready = $poll->wait(Duration::fromNanoseconds((int)max(0, $deadline - hrtime(true))));
+            if (!$ready) {
+                throw new IOException('Read total timeout expired');
+            }
+
+            $logger?->debug('Polling data');
+            foreach ($ready as $watcher) {
+                $key = $watcher->getData();
+                $stream = $streams[$key];
+                $data = fread($stream, 260); // Maximum Modbus TCP ADU size
+                if ($data === false || ($data === '' && feof($stream))) {
+                    throw new IOException('Failed to read Modbus response');
+                }
+                if ($data === '') {
+                    continue;
+                }
+
+                $logger?->debug('Stream '.(int)$stream." @ index: {$key} received data: ", unpack('H*', $data));
+                $responses[$key] = ($responses[$key] ?? '') . $data;
+                if ($isComplete($responses[$key], $key)) {
+                    $watcher->remove();
+                    --$remaining;
+                    $deadline = hrtime(true) + $timeoutNs;
+                }
+            }
+
+            if ($remaining && hrtime(true) >= $deadline) {
+                throw new IOException('Read total timeout expired');
+            }
+        }
+
+        return $responses;
     }
 
     protected function getIsCompleteCallback(): callable
