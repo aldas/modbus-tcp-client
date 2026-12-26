@@ -62,6 +62,7 @@ final class Packet
             case ModbusPacket::READ_INPUT_DISCRETES: //
             case ModbusPacket::READ_HOLDING_REGISTERS: //
             case ModbusPacket::READ_INPUT_REGISTERS: //
+            case ModbusPacket::GET_COMM_EVENT_LOG: // 12 (0x0C)
             case ModbusPacket::READ_WRITE_MULTIPLE_REGISTERS: //
                 // if it is not error response then 3rd byte contains data length in bytes
 

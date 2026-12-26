@@ -13,6 +13,7 @@ interface ModbusPacket
     public const WRITE_SINGLE_COIL = 5; // 0x05
     public const WRITE_SINGLE_REGISTER = 6; // 0x06
     public const GET_COMM_EVENT_COUNTER = 11; // 0x0B
+    public const GET_COMM_EVENT_LOG = 12; // 0x0C
     public const WRITE_MULTIPLE_COILS = 15; // 0x0F
     public const WRITE_MULTIPLE_REGISTERS = 16; // 0x10
     public const REPORT_SERVER_ID = 17; // 0x11
