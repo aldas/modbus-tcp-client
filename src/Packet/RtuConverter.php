@@ -66,13 +66,13 @@ final class RtuConverter
             }
         }
 
-        if (isset($data[2]) && ord($data[1]) === ModbusPacket::REPORT_SERVER_ID && ord($data[2]) === strlen($data) - 3) {
+        if (isset($data[2]) && Types::parseByte($data[1]) === ModbusPacket::REPORT_SERVER_ID && Types::parseByte($data[2]) === strlen($data) - 3) {
             // RTU counts all response bytes. ReportServerIDResponse expects only the device-specific ID length.
             $idLength = $options['server_id_length'] ?? 1;
-            if ($idLength < 1 || $idLength >= ord($data[2])) {
+            if ($idLength < 1 || $idLength >= Types::parseByte($data[2])) {
                 throw new ParseException('Invalid server ID length for Report Server ID response');
             }
-            $data[2] = chr($idLength);
+            $data[2] = Types::toByte($idLength);
         }
 
         $packet = b''
