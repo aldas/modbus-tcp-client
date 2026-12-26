@@ -61,7 +61,7 @@ class RequestFactory
                 return ReportServerIDRequest::parse($binaryString);
             case ModbusPacket::MASK_WRITE_REGISTER: // 22 (0x16)
                 return MaskWriteRegisterRequest::parse($binaryString);
-            case ModbusPacket::ENCAPSULATED_INTERFACE_TRANSPORT:
+            case ModbusPacket::ENCAPSULATED_INTERFACE_TRANSPORT: // 43 (0x2B)
                 return ReadDeviceIdentificationRequest::parse($binaryString);
             case ModbusPacket::READ_WRITE_MULTIPLE_REGISTERS: // 23 (0x17)
                 return ReadWriteMultipleRegistersRequest::parse($binaryString);

@@ -8,38 +8,94 @@ use ModbusTcpClient\Exception\InvalidArgumentException;
 use ModbusTcpClient\Packet\ModbusPacket;
 use ModbusTcpClient\Packet\ModbusResponse;
 use ModbusTcpClient\Packet\ProtocolDataUnit;
+use ModbusTcpClient\Utils\Types;
 
-/** Read Device Identification (43). */
+/**
+ * Response for Read Device Identification (FC=43, 0x2B)
+ *
+ * Example packet: \x00\x7b\x00\x00\x00\x11\x01\x2b\x0e\x01\x83\xff\x02\x02\x00\x03\x41\x42\x43\x01\x02\x58\x31
+ * \x00\x7b - transaction id
+ * \x00\x00 - protocol id
+ * \x00\x11 - number of bytes to follow
+ * \x01 - unit id
+ * \x2b - function code
+ * \x0e - MEI type
+ * \x01 - read device ID code
+ * \x83 - conformity level
+ * \xff - more follows
+ * \x02 - next object id
+ * \x02 - number of objects
+ * \x00\x03\x41\x42\x43 - object id, length and value (ABC)
+ * \x01\x02\x58\x31 - object id, length and value (X1)
+ */
 class ReadDeviceIdentificationResponse extends ProtocolDataUnit implements ModbusResponse
 {
     /** @var array<int, string> Object ID to raw value. */
     private array $objects = [];
 
-    public function __construct(private string $rawData, int $unitId = 0, ?int $transactionId = null)
+    /**
+     * @var int access type
+     */
+    private int $readDeviceIdCode;
+
+    /**
+     * @var int supported identification level
+     */
+    private int $conformityLevel;
+
+    /**
+     * @var bool whether another page follows
+     */
+    private bool $moreObjects;
+
+    /**
+     * @var int first object id on the next page
+     */
+    private int $nextObjectId;
+
+    public function __construct(string $rawData, int $unitId = 0, ?int $transactionId = null)
+    {
+        $this->validate($rawData);
+        $this->readDeviceIdCode = Types::parseByte($rawData[1]);
+        $this->conformityLevel = Types::parseByte($rawData[2]);
+        $this->moreObjects = Types::parseByte($rawData[3]) === 0xff;
+        $this->nextObjectId = Types::parseByte($rawData[4]);
+        $this->parseObjects($rawData);
+
+        parent::__construct($unitId, $transactionId);
+    }
+
+    private function validate(string $rawData): void
     {
         $length = strlen($rawData);
-        if ($length < 6 || $length > 252 || ord($rawData[0]) !== 0x0E) {
+        if ($length < 6 || $length > 252 || Types::parseByte($rawData[0]) !== 0x0E) {
             throw new InvalidArgumentException('Invalid Read Device Identification header or MEI type');
         }
-        $code = $this->getReadDeviceIdCode();
-        if ($code < 1 || $code > 4 || !in_array($this->getConformityLevel(), [1, 2, 3, 0x81, 0x82, 0x83], true)) {
+        $code = Types::parseByte($rawData[1]);
+        if ($code < 1 || $code > 4 || !in_array(Types::parseByte($rawData[2]), [1, 2, 3, 0x81, 0x82, 0x83], true)) {
             throw new InvalidArgumentException('Invalid device identification code or conformity level');
         }
-        if (!in_array(ord($rawData[3]), [0, 0xff], true) || (!$this->hasMoreObjects() && $this->getNextObjectId() !== 0)) {
+        if (!in_array(Types::parseByte($rawData[3]), [0, 0xff], true) || (Types::parseByte($rawData[3]) === 0 && Types::parseByte($rawData[4]) !== 0)) {
             throw new InvalidArgumentException('Invalid device identification continuation');
         }
 
-        $count = ord($rawData[5]);
-        if ($code === ReadDeviceIdentificationRequest::INDIVIDUAL && ($count !== 1 || $this->hasMoreObjects())) {
+        $count = Types::parseByte($rawData[5]);
+        if ($code === ReadDeviceIdentificationRequest::INDIVIDUAL && ($count !== 1 || Types::parseByte($rawData[3]) !== 0)) {
             throw new InvalidArgumentException('Individual access requires exactly one object');
         }
+    }
+
+    private function parseObjects(string $rawData): void
+    {
+        $length = strlen($rawData);
+        $count = Types::parseByte($rawData[5]);
         $offset = 6;
         for ($i = 0; $i < $count; $i++) {
             if ($offset + 2 > $length) {
                 throw new InvalidArgumentException('Missing device identification object header');
             }
-            $id = ord($rawData[$offset++]);
-            $size = ord($rawData[$offset++]);
+            $id = Types::parseByte($rawData[$offset++]);
+            $size = Types::parseByte($rawData[$offset++]);
             if (isset($this->objects[$id]) || $offset + $size > $length) {
                 throw new InvalidArgumentException('Duplicate or incomplete device identification object');
             }
@@ -49,27 +105,26 @@ class ReadDeviceIdentificationResponse extends ProtocolDataUnit implements Modbu
         if ($offset !== $length) {
             throw new InvalidArgumentException('Unexpected data after device identification objects');
         }
-        parent::__construct($unitId, $transactionId);
     }
 
     public function getReadDeviceIdCode(): int
     {
-        return ord($this->rawData[1]);
+        return $this->readDeviceIdCode;
     }
 
     public function getConformityLevel(): int
     {
-        return ord($this->rawData[2]);
+        return $this->conformityLevel;
     }
 
     public function hasMoreObjects(): bool
     {
-        return ord($this->rawData[3]) === 0xff;
+        return $this->moreObjects;
     }
 
     public function getNextObjectId(): int
     {
-        return ord($this->rawData[4]);
+        return $this->nextObjectId;
     }
 
     /** @return array<int, string> Raw values keyed by object ID. */
@@ -80,17 +135,35 @@ class ReadDeviceIdentificationResponse extends ProtocolDataUnit implements Modbu
 
     public function getFunctionCode(): int
     {
-        return ModbusPacket::ENCAPSULATED_INTERFACE_TRANSPORT;
+        return ModbusPacket::ENCAPSULATED_INTERFACE_TRANSPORT; // 43 (0x2B)
     }
 
     public function __toString(): string
     {
-        return $this->getHeader() . chr($this->getFunctionCode()) . $this->rawData;
+        $objects = b'';
+        foreach ($this->objects as $id => $value) {
+            $objects .= Types::toByte($id) . Types::toByte(strlen($value)) . $value;
+        }
+
+        return b''
+            . $this->getHeader()->__toString()
+            . Types::toByte($this->getFunctionCode())
+            . Types::toByte(0x0E)
+            . Types::toByte($this->readDeviceIdCode)
+            . Types::toByte($this->conformityLevel)
+            . Types::toByte($this->moreObjects ? 0xff : 0)
+            . Types::toByte($this->nextObjectId)
+            . Types::toByte(count($this->objects))
+            . $objects;
     }
 
     protected function getLengthInternal(): int
     {
-        return 1 + strlen($this->rawData);
+        $length = 7; // function code (1) and device identification header (6)
+        foreach ($this->objects as $value) {
+            $length += 2 + strlen($value); // object id (1), length (1) and value (N)
+        }
+        return $length;
     }
 
     public function withStartAddress(int $startAddress): static

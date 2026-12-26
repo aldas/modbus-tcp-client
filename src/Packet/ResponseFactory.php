@@ -72,7 +72,7 @@ class ResponseFactory
                 return new ReportServerIDResponse($rawData, $unitId, $transactionId);
             case ModbusPacket::MASK_WRITE_REGISTER: // 22 (0x16)
                 return new MaskWriteRegisterResponse($rawData, $unitId, $transactionId);
-            case ModbusPacket::ENCAPSULATED_INTERFACE_TRANSPORT:
+            case ModbusPacket::ENCAPSULATED_INTERFACE_TRANSPORT: // 43 (0x2B)
                 return new ReadDeviceIdentificationResponse($rawData, $unitId, $transactionId);
             case ModbusPacket::READ_WRITE_MULTIPLE_REGISTERS: // 23 (0x17)
                 return new ReadWriteMultipleRegistersResponse($rawData, $unitId, $transactionId);
