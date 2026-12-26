@@ -64,7 +64,7 @@ class ResponseFactory
                 return new WriteSingleRegisterResponse($rawData, $unitId, $transactionId);
             case ModbusPacket::GET_COMM_EVENT_COUNTER: // 11 (0x0B)
                 return new GetCommEventCounterResponse($rawData, $unitId, $transactionId);
-            case ModbusPacket::GET_COMM_EVENT_LOG:
+            case ModbusPacket::GET_COMM_EVENT_LOG: // 12 (0x0C)
                 return new GetCommEventLogResponse($rawData, $unitId, $transactionId);
             case ModbusPacket::WRITE_MULTIPLE_COILS: // 15 (0x0F)
                 return new WriteMultipleCoilsResponse($rawData, $unitId, $transactionId);

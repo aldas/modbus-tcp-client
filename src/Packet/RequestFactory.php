@@ -53,7 +53,7 @@ class RequestFactory
                 return WriteSingleRegisterRequest::parse($binaryString);
             case ModbusPacket::GET_COMM_EVENT_COUNTER: // 11 (0x0B)
                 return GetCommEventCounterRequest::parse($binaryString);
-            case ModbusPacket::GET_COMM_EVENT_LOG:
+            case ModbusPacket::GET_COMM_EVENT_LOG: // 12 (0x0C)
                 return GetCommEventLogRequest::parse($binaryString);
             case ModbusPacket::WRITE_MULTIPLE_COILS: // 15 (0x0F)
                 return WriteMultipleCoilsRequest::parse($binaryString);
