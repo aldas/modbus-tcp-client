@@ -27,6 +27,14 @@ class ModbusApplicationHeaderTest extends TestCase
         $this->assertEquals(1, $header->getTransactionId());
     }
 
+    public function testPreserveZeroTransactionId(): void
+    {
+        $packet = "\x00\x00\x00\x00\x00\x06\x11\x03\x00\x6B\x00\x03";
+
+        $this->assertSame(0, ModbusApplicationHeader::parse($packet)->getTransactionId());
+        $this->assertSame(substr($packet, 0, 7), (string)new ModbusApplicationHeader(5, 17, 0));
+    }
+
     public function testGetProtocolId()
     {
         $header = new ModbusApplicationHeader(5, 17, 1);
