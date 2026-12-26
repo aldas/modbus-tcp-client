@@ -119,6 +119,23 @@ class StreamHandlerTest extends TestCase
 
     }
 
+    public function testClosedTcpStreamFailsBeforeTheResponseIsComplete(): void
+    {
+        $server = stream_socket_server('tcp://127.0.0.1:0');
+        $client = stream_socket_client('tcp://' . stream_socket_get_name($server, false));
+        $peer = stream_socket_accept($server);
+        fclose($server);
+        fclose($peer);
+
+        try {
+            $this->expectException(IOException::class);
+            $this->expectExceptionMessage('TCP connection closed');
+            (new ForTestStreamHandler())->receiveFrom([$client], 0.1, null);
+        } finally {
+            fclose($client);
+        }
+    }
+
     public function testSelectReturnButFreadFailure()
     {
         $this->expectExceptionMessage("fread error during receiveFrom");
@@ -178,7 +195,7 @@ class StreamHandlerTest extends TestCase
 
         $handler = new ForTestStreamHandler();
 
-        $readStreams = ['stream'];
+        $readStreams = [fopen('php://temp', 'r+')];
         $timeout = null;
         $logger = new MockLogger();
 
@@ -197,7 +214,7 @@ class StreamHandlerTest extends TestCase
 
         $handler = new ForTestStreamHandler();
 
-        $readStreams = ['stream'];
+        $readStreams = [fopen('php://temp', 'r+')];
         $timeout = null;
         $logger = new MockLogger();
 

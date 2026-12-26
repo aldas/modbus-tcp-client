@@ -66,6 +66,9 @@ trait StreamHandler
                 $streamIndex = $streamMap[$streamId] ?? null;
                 if ($streamIndex !== null) {
                     $data = fread($stream, 256); // read max 256 bytes
+                    if ($data === '' && feof($stream) && str_starts_with(stream_get_meta_data($stream)['stream_type'], 'tcp_socket')) {
+                        throw new IOException('TCP connection closed before a complete response was received');
+                    }
                     if ($data === false) {
                         throw new IOException('fread error during receiveFrom');
                     }
