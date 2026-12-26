@@ -221,13 +221,15 @@ class NonBlockingClient
 
         if (empty($options[self::OPT_USE_IO_POLL]) || \count($streams) < 2
             || !class_exists(Context::class) || !class_exists(StreamPollHandle::class)
-            || !class_exists(Event::class) || !class_exists(Duration::class)) {
+            || !interface_exists(\Io\Poll\Handle::class) || !class_exists(Event::class) || !class_exists(Duration::class)) {
             return $this->receiveFrom($streams, $timeout, $logger);
         }
 
         $poll = new Context();
         foreach ($streams as $key => $stream) {
-            $poll->add(new StreamPollHandle($stream), [Event::Read], $key);
+            /** @var StreamPollHandle&\Io\Poll\Handle $handle */
+            $handle = new StreamPollHandle($stream);
+            $poll->add($handle, [Event::Read], $key);
         }
 
         $responses = [];
