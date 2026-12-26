@@ -74,7 +74,7 @@ class ResponseFactory
                 return new MaskWriteRegisterResponse($rawData, $unitId, $transactionId);
             case ModbusPacket::READ_WRITE_MULTIPLE_REGISTERS: // 23 (0x17)
                 return new ReadWriteMultipleRegistersResponse($rawData, $unitId, $transactionId);
-            case ModbusPacket::READ_FIFO_QUEUE:
+            case ModbusPacket::READ_FIFO_QUEUE: // 24 (0x18)
                 return new ReadFifoQueueResponse($rawData, $unitId, $transactionId);
             default:
                 throw new ParseException("Unknown function code '{$functionCode}' read from response packet");

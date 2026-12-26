@@ -4,13 +4,23 @@ declare(strict_types=1);
 
 namespace ModbusTcpClient\Packet\ModbusFunction;
 
-use ModbusTcpClient\Exception\InvalidArgumentException;
 use ModbusTcpClient\Packet\ErrorResponse;
+use ModbusTcpClient\Packet\ModbusApplicationHeader;
 use ModbusTcpClient\Packet\ModbusPacket;
 use ModbusTcpClient\Packet\ModbusRequest;
 use ModbusTcpClient\Packet\ProtocolDataUnitRequest;
 
-/** Read FIFO Queue (24). */
+/**
+ * Request for Read FIFO Queue (FC=24, 0x18)
+ *
+ * Example packet: \x00\x7b\x00\x00\x00\x04\x01\x18\x04\xde
+ * \x00\x7b - transaction id
+ * \x00\x00 - protocol id
+ * \x00\x04 - number of bytes to follow
+ * \x01 - unit id
+ * \x18 - function code
+ * \x04\xde - FIFO pointer address
+ */
 class ReadFifoQueueRequest extends ProtocolDataUnitRequest implements ModbusRequest
 {
     public function __construct(int $startAddress, int $unitId = 0, ?int $transactionId = null)
@@ -21,9 +31,12 @@ class ReadFifoQueueRequest extends ProtocolDataUnitRequest implements ModbusRequ
 
     public function getFunctionCode(): int
     {
-        return ModbusPacket::READ_FIFO_QUEUE;
+        return ModbusPacket::READ_FIFO_QUEUE; // 24 (0x18)
     }
 
+    /**
+     * Parses a ReadFifoQueueRequest or returns an ErrorResponse on failure.
+     */
     public static function parse(string $binaryString): ReadFifoQueueRequest|ErrorResponse
     {
         return self::parseStartAddressPacket(
@@ -32,7 +45,11 @@ class ReadFifoQueueRequest extends ProtocolDataUnitRequest implements ModbusRequ
             ModbusPacket::READ_FIFO_QUEUE,
             static function (int $transactionId, int $unitId, int $startAddress) use ($binaryString) {
                 if (strlen($binaryString) !== 10) {
-                    throw new InvalidArgumentException('Invalid Read FIFO Queue request length', 3);
+                    return new ErrorResponse(
+                        new ModbusApplicationHeader(2, $unitId, $transactionId),
+                        ModbusPacket::READ_FIFO_QUEUE,
+                        3 // Illegal data value
+                    );
                 }
                 return new self($startAddress, $unitId, $transactionId);
             }

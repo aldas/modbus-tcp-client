@@ -63,7 +63,7 @@ class RequestFactory
                 return MaskWriteRegisterRequest::parse($binaryString);
             case ModbusPacket::READ_WRITE_MULTIPLE_REGISTERS: // 23 (0x17)
                 return ReadWriteMultipleRegistersRequest::parse($binaryString);
-            case ModbusPacket::READ_FIFO_QUEUE:
+            case ModbusPacket::READ_FIFO_QUEUE: // 24 (0x18)
                 return ReadFifoQueueRequest::parse($binaryString);
             default:
                 return new ErrorResponse(ModbusApplicationHeader::parse($binaryString), $functionCode, 1);
