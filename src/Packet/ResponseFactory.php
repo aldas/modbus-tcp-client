@@ -10,6 +10,7 @@ use ModbusTcpClient\Packet\ModbusFunction\GetCommEventCounterResponse;
 use ModbusTcpClient\Packet\ModbusFunction\MaskWriteRegisterResponse;
 use ModbusTcpClient\Packet\ModbusFunction\ReadCoilsResponse;
 use ModbusTcpClient\Packet\ModbusFunction\ReadHoldingRegistersResponse;
+use ModbusTcpClient\Packet\ModbusFunction\ReadFifoQueueResponse;
 use ModbusTcpClient\Packet\ModbusFunction\ReadInputDiscretesResponse;
 use ModbusTcpClient\Packet\ModbusFunction\ReadInputRegistersResponse;
 use ModbusTcpClient\Packet\ModbusFunction\ReadWriteMultipleRegistersResponse;
@@ -73,6 +74,8 @@ class ResponseFactory
                 return new MaskWriteRegisterResponse($rawData, $unitId, $transactionId);
             case ModbusPacket::READ_WRITE_MULTIPLE_REGISTERS: // 23 (0x17)
                 return new ReadWriteMultipleRegistersResponse($rawData, $unitId, $transactionId);
+            case ModbusPacket::READ_FIFO_QUEUE: // 24 (0x18)
+                return new ReadFifoQueueResponse($rawData, $unitId, $transactionId);
             default:
                 throw new ParseException("Unknown function code '{$functionCode}' read from response packet");
 

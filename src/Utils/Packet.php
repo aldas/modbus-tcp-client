@@ -78,6 +78,13 @@ final class Packet
             case ModbusPacket::MASK_WRITE_REGISTER:
                 $responseBytesLen = 8; // unit id (1) + function code (1) + start address (2) + AND mask (2) + OR mask (2)
                 break;
+            case ModbusPacket::READ_FIFO_QUEUE: // 24 (0x18)
+                $byteCount = Types::parseUInt16(substr($binaryData, 2, 2), Endian::BIG_ENDIAN);
+                if ($byteCount < 2 || $byteCount > 64 || $byteCount % 2 !== 0) {
+                    throw new IOException('Invalid FIFO byte count');
+                }
+                $responseBytesLen = 4 + $byteCount; // unit id (1), function code (1), byte count (2) and FIFO data (N)
+                break;
             case ModbusPacket::GET_COMM_EVENT_COUNTER: // unit id (1) + function code (1) + status (2) + count (2)
                 $responseBytesLen = 6;
                 break;
