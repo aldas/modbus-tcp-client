@@ -240,6 +240,18 @@ try {
 }
 ```
 
+### Checking response transaction IDs
+
+For Modbus TCP, call `setValidateTransactionId(true)` on the connection builder
+before `build()` to have `sendAndReceive()` reject a response with a different
+transaction ID. For `NonBlockingClient`, pass
+`[NonBlockingClient::OPT_VALIDATE_TRANSACTION_ID => true]` in the options.
+A mismatch raises `ModbusTcpClient\Network\IOException` even for exception responses.
+
+This check defaults to off. Use it with MBAP frames only. Applications that
+pipeline requests using separate `send()` and `receive()` calls must correlate
+the replies themselves.
+
 ## Example of Modbus RTU over TCP
 Difference between Modbus RTU and Modbus TCP is that:
 

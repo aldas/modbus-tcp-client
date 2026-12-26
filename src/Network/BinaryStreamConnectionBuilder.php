@@ -10,6 +10,19 @@ use Psr\Log\LoggerInterface;
 
 class BinaryStreamConnectionBuilder extends BinaryStreamConnectionProperties
 {
+    protected bool $validateTransactionId = false;
+
+    public function setValidateTransactionId(bool $validate): static
+    {
+        $this->validateTransactionId = $validate;
+        return $this;
+    }
+
+    public function shouldValidateTransactionId(): bool
+    {
+        return $this->validateTransactionId;
+    }
+
     /**
      * Return built instance of BinaryStreamConnection
      *

@@ -18,6 +18,7 @@ class NonBlockingClient
     use StreamHandler;
 
     public const OPT_FLAT_REQUEST_RESPONSE = 'flatRequestResponse';
+    public const OPT_VALIDATE_TRANSACTION_ID = 'validateTransactionId';
     public const OPT_THROW_ON_ERROR = 'throwOnError';
 
     /**
@@ -47,6 +48,7 @@ class NonBlockingClient
     public function sendPackets(array $packets, ?string $uri = null, ?array $options = null): array
     {
         $readStreams = [];
+        $transactionIds = [];
         $connections = [];
 
         $options = $this->getMergeOptions($options);
@@ -63,6 +65,10 @@ class NonBlockingClient
                     ->build();
 
                 $connections[] = $connection->connect();
+                if ($options[self::OPT_VALIDATE_TRANSACTION_ID] ?? false) {
+                    $packet = (string)$packet;
+                    $transactionIds[$indexOrKey] = substr($packet, 0, 2);
+                }
                 $connection->send($packet);
 
                 $readStreams[$indexOrKey] = $connection->getStream();
@@ -77,6 +83,9 @@ class NonBlockingClient
             $result = [];
             foreach ($responsePackets as $indexOrKey => $data) {
                 $requestPacket = $packets[$indexOrKey];
+                if (isset($transactionIds[$indexOrKey])) {
+                    $this->checkTransactionId($transactionIds[$indexOrKey], $data);
+                }
                 $response = ResponseFactory::parseResponse($data);
 
                 if ($throwOnError && $response instanceof ErrorResponse) {
@@ -118,6 +127,7 @@ class NonBlockingClient
     public function sendRequests(array $requests, ?array $options = null): ResultContainer
     {
         $readStreams = [];
+        $transactionIds = [];
         $connections = [];
 
         $options = $this->getMergeOptions($options);
@@ -132,6 +142,10 @@ class NonBlockingClient
                     ->build();
 
                 $connections[] = $connection->connect();
+                if ($options[self::OPT_VALIDATE_TRANSACTION_ID] ?? false) {
+                    $packet = (string)$packet;
+                    $transactionIds[$indexOrKey] = substr($packet, 0, 2);
+                }
                 $connection->send($packet);
 
                 $readStreams[$indexOrKey] = $connection->getStream();
@@ -146,6 +160,9 @@ class NonBlockingClient
             $result = [];
             foreach ($responsePackets as $indexOrKey => $data) {
                 $readRequest = $requests[$indexOrKey];
+                if (isset($transactionIds[$indexOrKey])) {
+                    $this->checkTransactionId($transactionIds[$indexOrKey], $data);
+                }
                 $response = $readRequest->parse($data);
 
                 if ($throwOnError && $response instanceof ErrorResponse) {

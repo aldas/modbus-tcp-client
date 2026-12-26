@@ -10,6 +10,8 @@ class BinaryStreamConnection extends BinaryStreamConnectionProperties
 {
     use StreamHandler;
 
+    private bool $validateTransactionId;
+
     /**
      * @var resource|null communication stream
      */
@@ -17,6 +19,7 @@ class BinaryStreamConnection extends BinaryStreamConnectionProperties
 
     public function __construct(BinaryStreamConnectionBuilder $builder)
     {
+        $this->validateTransactionId = $builder->shouldValidateTransactionId();
         $this->uri = $builder->getUri();
         $this->host = $builder->getHost();
         $this->port = $builder->getPort();
@@ -88,7 +91,15 @@ class BinaryStreamConnection extends BinaryStreamConnectionProperties
 
     public function sendAndReceive(ModbusPacket|string $packet): string
     {
-        return $this->send($packet)->receive();
+        if (!$this->validateTransactionId) {
+            return $this->send($packet)->receive();
+        }
+
+        $request = (string)$packet;
+        $response = $this->send($request)->receive();
+        $this->checkTransactionId($request, $response);
+
+        return $response;
     }
 
     public function close(): void
