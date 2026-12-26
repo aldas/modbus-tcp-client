@@ -54,7 +54,7 @@ trait StreamHandler
                 $timeoutUsec
             );
             if (false === $modifiedStreams) {
-                throw new IOException('stream_select interrupted by an incoming signal');
+                throw new IOException('stream_select failed while waiting for readable streams');
             }
 
             if (0 === $modifiedStreams) {

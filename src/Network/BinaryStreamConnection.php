@@ -104,7 +104,7 @@ class BinaryStreamConnection extends BinaryStreamConnectionProperties
             $write = [$this->stream];
             $ready = stream_select($read, $write, $except, (int)$timeout, $this->extractUsec($timeout));
             if ($ready === false) {
-                throw new IOException('Failed to wait for writable stream');
+                throw new IOException('stream_select failed while waiting for writable stream');
             }
             if ($ready === 0) {
                 throw new IOException('Write timeout expired');

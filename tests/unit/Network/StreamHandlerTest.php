@@ -144,11 +144,21 @@ class StreamHandlerTest extends TestCase
         $this->assertSame(['abc', 'bc'], MockData::$buffers);
     }
 
+    public function testStreamSelectFailureAfterPartialWrite(): void
+    {
+        MockData::$writes = [1];
+        MockData::$stream_select = [false];
+        $this->expectException(IOException::class);
+        $this->expectExceptionMessage('stream_select failed while waiting for writable stream');
+        $this->connectionForWriting()->send('abc');
+    }
+
     public function testWriteTimeout(): void
     {
         MockData::$writes = [0];
         MockData::$stream_select = [0];
         $this->expectException(IOException::class);
+        $this->expectExceptionMessage('Write timeout expired');
         $this->connectionForWriting()->send('abc');
     }
 
@@ -212,7 +222,7 @@ class StreamHandlerTest extends TestCase
 
     public function testExceptionFromStreamSelect()
     {
-        $this->expectExceptionMessage("stream_select interrupted by an incoming signal");
+        $this->expectExceptionMessage("stream_select failed while waiting for readable streams");
         $this->expectException(IOException::class);
 
         MockData::$fread = ['x'];
