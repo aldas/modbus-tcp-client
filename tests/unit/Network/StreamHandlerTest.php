@@ -167,6 +167,28 @@ class StreamHandlerTest extends TestCase
 
     }
 
+    public function testStreamSelectTimeout()
+    {
+        MockData::$stream_select = [0];
+
+        $this->expectException(IOException::class);
+        $this->expectExceptionMessage('Read total timeout expired');
+
+        (new ForTestStreamHandler())->receiveFrom(['stream']);
+    }
+
+    public function testStreamSelectTimeoutAfterPartialPacket()
+    {
+        MockData::$stream_select = [1, 0];
+        MockData::$fread = ["\xda\x87\x00\x00\x00\x03\x00\x81"];
+        MockData::$microtime = [1, 1];
+
+        $this->expectException(IOException::class);
+        $this->expectExceptionMessage('Read total timeout expired');
+
+        (new ForTestStreamHandler())->receiveFrom(['stream']);
+    }
+
     public function testExceptionFromReadTimeout()
     {
         $this->expectExceptionMessage("Read total timeout expired");
