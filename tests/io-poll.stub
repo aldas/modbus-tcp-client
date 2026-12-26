@@ -1,0 +1,41 @@
+<?php
+
+// PHPStan signatures for the PHP 8.6 APIs used by IoPollStreamHandler on older runtimes.
+namespace Time {
+    final class Duration
+    {
+        public static function fromNanoseconds(int $nanoseconds): self {}
+    }
+}
+
+namespace Io\Poll {
+    interface Handle {}
+
+    enum Event
+    {
+        case Read;
+    }
+
+    final class Watcher
+    {
+        public function getData(): mixed {}
+        public function remove(): void {}
+    }
+
+    final class Context
+    {
+        /** @param Event[] $events */
+        public function add(Handle $handle, array $events, mixed $data = null): Watcher {}
+
+        /** @return Watcher[] */
+        public function wait(?\Time\Duration $timeout = null, ?int $maxEvents = null): array {}
+    }
+}
+
+namespace {
+    final class StreamPollHandle implements \Io\Poll\Handle
+    {
+        /** @param resource $stream */
+        public function __construct($stream) {}
+    }
+}

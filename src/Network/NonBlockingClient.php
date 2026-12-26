@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace ModbusTcpClient\Network;
 
-use Io\Poll\Context;
-use Io\Poll\Event;
 use ModbusTcpClient\Composer\Request;
 use ModbusTcpClient\Exception\ModbusException;
 use ModbusTcpClient\Packet\ErrorResponse;
@@ -14,16 +12,24 @@ use ModbusTcpClient\Packet\ModbusResponse;
 use ModbusTcpClient\Packet\ProtocolDataUnitRequest;
 use ModbusTcpClient\Packet\ResponseFactory;
 use ModbusTcpClient\Utils\Packet;
-use StreamPollHandle;
-use Time\Duration;
 
 class NonBlockingClient
 {
     use StreamHandler;
+    use IoPollStreamHandler;
 
     public const OPT_FLAT_REQUEST_RESPONSE = 'flatRequestResponse';
-    public const OPT_USE_IO_POLL = 'useIoPoll';
     public const OPT_THROW_ON_ERROR = 'throwOnError';
+
+    /**
+     * Opt in to Io\Poll for multi-stream batches on PHP 8.6+.
+     * Single streams and runtimes without Io\Poll use stream_select().
+     *
+     * @see https://www.php.net/manual/en/book.io.php
+     */
+    public const OPT_USE_IO_POLL = 'useIoPoll';
+
+    private bool $ioPollSupported;
 
     /**
      * @var array<string, mixed>
@@ -38,6 +44,7 @@ class NonBlockingClient
      */
     public function __construct(?array $options = null)
     {
+        $this->ioPollSupported = self::supportsIoPoll();
         $this->options = $this->getMergeOptions($options);
     }
 
@@ -219,57 +226,11 @@ class NonBlockingClient
         $logger = $options['logger'] ?? null;
         $timeout = $options['readTimeoutSec'] ?? null;
 
-        if (empty($options[self::OPT_USE_IO_POLL]) || \count($streams) < 2
-            || !class_exists(Context::class) || !class_exists(StreamPollHandle::class)
-            || !interface_exists(\Io\Poll\Handle::class) || !class_exists(Event::class) || !class_exists(Duration::class)) {
-            return $this->receiveFrom($streams, $timeout, $logger);
+        if ($this->ioPollSupported && !empty($options[self::OPT_USE_IO_POLL]) && \count($streams) > 1) {
+            return $this->receiveFromPoll($streams, $timeout, $logger);
         }
 
-        $poll = new Context();
-        foreach ($streams as $key => $stream) {
-            /** @var StreamPollHandle&\Io\Poll\Handle $handle */
-            $handle = new StreamPollHandle($stream);
-            $poll->add($handle, [Event::Read], $key);
-        }
-
-        $responses = [];
-        $remaining = \count($streams);
-        $isComplete = $this->getIsCompleteCallback();
-        $timeoutNs = (int)(($timeout ?? 0.3) * 1e9);
-        $deadline = hrtime(true) + $timeoutNs;
-        while ($remaining > 0) {
-            $ready = $poll->wait(Duration::fromNanoseconds((int)max(0, $deadline - hrtime(true))));
-            if (!$ready) {
-                throw new IOException('Read total timeout expired');
-            }
-
-            $logger?->debug('Polling data');
-            foreach ($ready as $watcher) {
-                $key = $watcher->getData();
-                $stream = $streams[$key];
-                $data = fread($stream, 260); // Maximum Modbus TCP ADU size
-                if ($data === false || ($data === '' && feof($stream))) {
-                    throw new IOException('Failed to read Modbus response');
-                }
-                if ($data === '') {
-                    continue;
-                }
-
-                $logger?->debug('Stream '.(int)$stream." @ index: {$key} received data: ", unpack('H*', $data));
-                $responses[$key] = ($responses[$key] ?? '') . $data;
-                if ($isComplete($responses[$key], $key)) {
-                    $watcher->remove();
-                    --$remaining;
-                    $deadline = hrtime(true) + $timeoutNs;
-                }
-            }
-
-            if ($remaining && hrtime(true) >= $deadline) {
-                throw new IOException('Read total timeout expired');
-            }
-        }
-
-        return $responses;
+        return $this->receiveFrom($streams, $timeout, $logger);
     }
 
     protected function getIsCompleteCallback(): callable

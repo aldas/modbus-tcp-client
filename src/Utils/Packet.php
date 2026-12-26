@@ -10,6 +10,9 @@ use ModbusTcpClient\Packet\ModbusPacket;
 
 final class Packet
 {
+    /** 7-byte MBAP header plus a maximum 253-byte PDU. */
+    public const MAX_TCP_ADU_LENGTH = 260;
+
     private function __construct()
     {
         // no access, this is an utility class
