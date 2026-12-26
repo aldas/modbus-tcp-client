@@ -160,14 +160,14 @@ class NonBlockingClient
             }
         }
 
-        return $this->extractErrors($result);
+        return $this->extractErrors($result, $options[static::OPT_FLAT_REQUEST_RESPONSE] === true);
     }
 
     /**
      * @param mixed[] $results
      * @return ResultContainer
      */
-    private function extractErrors(array $results): ResultContainer
+    private function extractErrors(array $results, bool $flatten): ResultContainer
     {
         $data = [];
         $errors = [];
@@ -179,8 +179,8 @@ class NonBlockingClient
             }
         }
 
-        if (!empty($data) && $this->options[static::OPT_FLAT_REQUEST_RESPONSE] === true) {
-            $data = array_merge(...$data);
+        if (!empty($data) && $flatten) {
+            $data = array_merge(...array_values($data));
         }
 
         return new ResultContainer($data, $errors);
