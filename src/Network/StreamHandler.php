@@ -69,7 +69,7 @@ trait StreamHandler
                     if ($data === false) {
                         throw new IOException('fread error during receiveFrom');
                     }
-                    if (!empty($data)) {
+                    if ($data !== '') {
                         $logger?->debug("Stream {$streamId} @ index: {$streamIndex} received data: ", unpack('H*', $data));
                         $packetData = ($result[$streamIndex] ?? b'') . $data;
                         $result[$streamIndex] = $packetData;

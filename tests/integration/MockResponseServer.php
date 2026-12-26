@@ -37,6 +37,7 @@ class MockResponseServer
         $address = getenv('MOCKSERVER_BIND_ADDRESS') ?: '127.0.0.1';
         $socket = new SocketServer("{$address}:{$this->port}", [], $loop);
 
+        fwrite(STDOUT, '!');
         $socket->on('connection', function ($conn) use ($socket, $loop, $answerTimeout, $responsePacket) {
             $conn->on('data', function ($data) use ($conn, $answerTimeout, $responsePacket) {
                 if ($answerTimeout) {
@@ -60,6 +61,7 @@ class MockResponseServer
 
         $address = (getenv('MOCKSERVER_BIND_ADDRESS') ?: '127.0.0.1') . ':' . $this->port;
         $factory->createServer($address)->then(function (Socket $server) use ($loop, $answerTimeout, $responsePacket) {
+            fwrite(STDOUT, '!');
             $server->on('message', function ($message, $address, Socket $server) use ($loop, $answerTimeout, $responsePacket) {
                 if ($answerTimeout > 0) {
                     sleep($answerTimeout);
