@@ -10,6 +10,8 @@ use ModbusTcpClient\Exception\InvalidArgumentException;
 
 class WriteRegisterAddressSplitter extends AddressSplitter
 {
+    public const MAX_REGISTERS_PER_MODBUS_REQUEST = 123;
+
     /** @var string */
     private string $requestClass;
 
@@ -37,7 +39,7 @@ class WriteRegisterAddressSplitter extends AddressSplitter
 
     protected function shouldSplit(Address $currentAddress, int $currentQuantity, ?Address $previousAddress = null, ?int $previousQuantity = null): bool
     {
-        $isOverAddressLimit = $currentQuantity >= $this->getMaxAddressesPerModbusRequest();
+        $isOverAddressLimit = $currentQuantity > $this->getMaxAddressesPerModbusRequest();
         if ($isOverAddressLimit) {
             return true;
         }

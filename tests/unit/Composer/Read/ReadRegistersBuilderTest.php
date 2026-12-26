@@ -25,7 +25,7 @@ class ReadRegistersBuilderTest extends TestCase
             ->bit(278, 4, 'dirchange2_status')
             ->byte(256, true, 'username_first_char')
             ->string(256, 10, 'username')
-            // will be split into 2 requests as 1 request can return only range of 124 registers max
+            // will be split into 2 requests as 1 request can return only range of 125 registers max
             ->uint16(453, 'gen1_fuel_rate_wo')
             ->uint16(454, 'gen2_fuel_rate_wo')
             // will be another request as uri is different for subsequent string register
@@ -105,7 +105,7 @@ class ReadRegistersBuilderTest extends TestCase
                 ['uri' => 'tcp://127.0.0.1:5022', 'type' => 'bit', 'address' => 278, 'bit' => 4, 'name' => 'dirchange2_status'],
                 ['uri' => 'tcp://127.0.0.1:5022', 'type' => 'byte', 'address' => 256, 'firstByte' => true, 'name' => 'username_first_char'],
                 ['uri' => 'tcp://127.0.0.1:5022', 'type' => 'string', 'address' => 256, 'length' => 10, 'name' => 'username'],
-                // will be split into 2 requests as 1 request can return only range of 124 registers max
+                // will be split into 2 requests as 1 request can return only range of 125 registers max
                 ['uri' => 'tcp://127.0.0.1:5022', 'type' => 'uint16', 'address' => 0, 'name' => 'gen1_fuel_rate_wo'],
                 ['uri' => 'tcp://127.0.0.1:5022', 'type' => 'uint16', 'address' => 1, 'name' => 'gen2_fuel_rate_wo'],
                 // will be another request as uri is different for subsequent string register
@@ -593,6 +593,16 @@ class ReadRegistersBuilderTest extends TestCase
             $this->assertCount(count($args['addresses']), $requests[$i]->getAddresses());
 
             $i++;
+        }
+    }
+
+    public function testReadRegisterLimit(): void
+    {
+        foreach ([ReadRegistersBuilder::newReadHoldingRegisters('tcp://localhost'), ReadRegistersBuilder::newReadInputRegisters('tcp://localhost')] as $builder) {
+            $requests = $builder->uint16(0)->uint16(124)->uint16(125)->build();
+            $this->assertCount(2, $requests);
+            $this->assertSame(125, $requests[0]->getRequest()->getQuantity());
+            $this->assertSame(1, $requests[1]->getRequest()->getQuantity());
         }
     }
 }

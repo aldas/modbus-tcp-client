@@ -82,7 +82,7 @@ class ReadHoldingRegistersRequestTest extends TestCase
 
     public function testShouldThrowExceptionOnBelowLimitQuantity()
     {
-        $this->expectExceptionMessage("quantity is not set or out of range (0-124):");
+        $this->expectExceptionMessage("quantity is not set or out of range (1-125):");
         $this->expectException(InvalidArgumentException::class);
 
         new ReadHoldingRegistersRequest(107, 0);
@@ -90,10 +90,10 @@ class ReadHoldingRegistersRequestTest extends TestCase
 
     public function testShouldThrowExceptionOnOverLimitQuantity()
     {
-        $this->expectExceptionMessage("quantity is not set or out of range (0-124):");
+        $this->expectExceptionMessage("quantity is not set or out of range (1-125):");
         $this->expectException(InvalidArgumentException::class);
 
-        new ReadHoldingRegistersRequest(107, 125);
+        new ReadHoldingRegistersRequest(107, 126);
     }
 
     public function testParse()

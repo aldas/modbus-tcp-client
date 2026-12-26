@@ -48,7 +48,7 @@ class WriteMultipleRegistersRequestTest extends TestCase
 
     public function testValidateEmptyRegistersThrowsException()
     {
-        $this->expectExceptionMessage("registers count out of range (1-124): 0");
+        $this->expectExceptionMessage("registers count out of range (1-123): 0");
         $this->expectException(InvalidArgumentException::class);
 
         (new WriteMultipleRegistersRequest(107, [], 17, 1))->__toString();
@@ -115,5 +115,13 @@ class WriteMultipleRegistersRequestTest extends TestCase
         self::assertInstanceOf(ErrorResponse::class, $packet);
         $toString = $packet->__toString();
         self::assertEquals("\x01\x38\x00\x00\x00\x03\x11\x90\x01", $toString);
+    }
+
+    public function testWriteRegisterLimit(): void
+    {
+        $request = new WriteMultipleRegistersRequest(0, array_fill(0, 123, 'AB'));
+        $this->assertSame(259, strlen((string)$request));
+        $this->expectException(InvalidArgumentException::class);
+        new WriteMultipleRegistersRequest(0, array_fill(0, 124, 'AB'));
     }
 }
