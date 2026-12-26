@@ -197,6 +197,14 @@ $responseContainer = (new NonBlockingClient(['readTimeoutSec' => 0.2]))->sendReq
 print_r($responseContainer->getData()); // array of assoc. arrays (keyed by address name)
 print_r($responseContainer->getErrors());
 ```
+For large batches where replies arrive at different times, pass
+`NonBlockingClient::OPT_USE_IO_POLL => true` in the options for the client,
+`sendPackets()` or `sendRequests()`. On PHP 8.6+ this registers the streams once
+per batch with `Io\Poll` and removes each stream as its response completes.
+Earlier PHP versions and single requests still use `stream_select()`.
+The default remains `stream_select()`, which can be faster for small batches or
+when most sockets are ready together.
+
 Response structure
 ```php
 [
