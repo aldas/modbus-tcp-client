@@ -688,4 +688,15 @@ class TypesTest extends TestCase
         ];
     }
 
+    public function testLowWordFirstStringRoundTrip(): void
+    {
+        foreach ([Endian::BIG_ENDIAN_LOW_WORD_FIRST, Endian::LITTLE_ENDIAN | Endian::LOW_WORD_FIRST] as $order) {
+            foreach (['', 'A', 'ABC', 'ABCD', 'ABCDEFG'] as $value) {
+                $bytes = Types::toString($value, 4, null, $order);
+                $this->assertSame($value, Types::parseStringFromRegister($bytes . 'XY', 8, null, $order));
+                $this->assertSame($value, Types::parseStringFromRegister($bytes, 0, null, $order));
+            }
+        }
+        $this->assertSame('ABCD', Types::parseStringFromRegister('DCBA', 4, null, Endian::BIG_ENDIAN_LOW_WORD_FIRST));
+    }
 }
