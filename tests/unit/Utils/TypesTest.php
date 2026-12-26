@@ -677,6 +677,8 @@ class TypesTest extends TestCase
     public static function toStringProvider(): array
     {
         return [
+            'zero in big endian' => ["\x00\x30\x00\x00", '0', 2, Endian::BIG_ENDIAN],
+            'zero in little endian' => ["0\x00\x00\x00", '0', 2, Endian::LITTLE_ENDIAN],
             'empty toString "\x00\x00\x00\x00"' => ["\x00\x00\x00\x00", '', 2, Endian::BIG_ENDIAN],
             'BigEndian: toString "Søren\x00"' => ["\xF8\x53\x65\x72\x00\x6E", 'Søren', 3, Endian::BIG_ENDIAN],
             'BigEndian: toString "Søre\x00\x00"' => ["\xF8\x53\x65\x72\x00\x00", 'Søre', 3, Endian::BIG_ENDIAN],

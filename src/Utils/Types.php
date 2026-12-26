@@ -687,7 +687,7 @@ final class Types
         $byteCount = $registersCount * 2;
 
         $raw = '';
-        if (!empty($string)) {
+        if ($string !== '') {
             $string = substr($string, 0, $byteCount - 1);
             $words = str_split($string, 2);
 
