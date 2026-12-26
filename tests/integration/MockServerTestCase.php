@@ -19,22 +19,22 @@ abstract class MockServerTestCase extends TestCase
         $process = new Process(PHP_BINARY . ' ' . __DIR__ . DIRECTORY_SEPARATOR . "MockResponseServer.php {$protocol} {$port} {$answerTimeout} {$packetToRespond}");
 
         $clientData = [];
-        $loop->addTimer(0.001, function () use ($process, $closure, $port, &$clientData, $loop) {
-            $process->start($loop);
-            $process->stdout->on('data', function ($output) use (&$clientData) {
-                $clientData[] = $output;
-            });
-
-            if (strpos(PHP_OS, 'WIN') === false || getenv('MOCKSERVER_TIMEOUT_USEC') !== false) {
-                // wait to spin up. needed for linux. unnecessary on Windows 10.
-                // Ugly but even with 150ms sleep tests total run time is faster on Linux
-                usleep(getenv('MOCKSERVER_TIMEOUT_USEC') ?: 150000);
+        $process->start($loop);
+        // The child writes a single readiness byte after binding its socket.
+        $ready = false;
+        $process->stdout->on('data', function ($output) use (&$ready, &$clientData, $closure, $port) {
+            if (!$ready) {
+                self::assertSame('!', $output);
+                $ready = true;
+                $closure($port);
+                return;
             }
 
-            $closure($port);
+            $clientData[] = $output;
         });
 
         $loop->run();
+        self::assertTrue($ready, 'The mock server exited before binding its socket.');
         return $clientData;
     }
 
