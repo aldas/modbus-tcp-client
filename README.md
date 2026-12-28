@@ -207,6 +207,12 @@ Earlier PHP versions and single requests still use `stream_select()`.
 The default remains `stream_select()`, which can be faster for small batches or
 when most sockets are ready together.
 
+If a peer closes its stream before sending a complete response, `Io\Poll`
+stops the batch immediately. Both `sendPackets()` and `sendRequests()` throw
+an `IOException` identifying the request key, even if other devices have
+already replied. Neither method returns partial results. The `throwOnError`
+option only controls how Modbus exception responses are handled.
+
 Response structure
 ```php
 [

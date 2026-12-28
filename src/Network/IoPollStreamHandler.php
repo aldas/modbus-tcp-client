@@ -56,10 +56,13 @@ trait IoPollStreamHandler
                 $key = $watcher->getData();
                 $stream = $streams[$key];
                 $data = fread($stream, Packet::MAX_TCP_ADU_LENGTH);
-                if ($data === false || ($data === '' && feof($stream))) {
-                    throw new IOException('Failed to read Modbus response');
+                if ($data === false) {
+                    throw new IOException("Failed to read Modbus response for request {$key}");
                 }
                 if ($data === '') {
+                    if (feof($stream)) {
+                        throw new IOException("Unexpected EOF while reading Modbus response for request {$key}");
+                    }
                     continue;
                 }
 

@@ -81,6 +81,24 @@ class NonBlockingPollTest extends TestCase
         self::assertSame(4, $responses['second']->getWordAt(20)->getInt16());
     }
 
+    public function testPrematureEofFailsTheBatchAfterAnotherResponseCompletes(): void
+    {
+        $client = $this->client([hex2bin('8180000000050003020003'), hex2bin('818100000005')]);
+        $client->onComplete = function ($key) {
+            self::assertSame('first', $key);
+            stream_socket_shutdown($this->peers[1], STREAM_SHUT_WR);
+        };
+
+        $this->expectException(IOException::class);
+        if (class_exists(\Io\Poll\Context::class)) {
+            $this->expectExceptionMessage('Unexpected EOF while reading Modbus response for request second');
+        }
+        $client->sendPackets([
+            'first' => new ReadHoldingRegistersRequest(10, 1),
+            'second' => new ReadHoldingRegistersRequest(20, 1),
+        ]);
+    }
+
     public function testMissingSecondResponseTimesOut(): void
     {
         $client = $this->client([hex2bin('8180000000050003020003'), '']);
