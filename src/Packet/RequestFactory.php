@@ -11,6 +11,7 @@ use ModbusTcpClient\Packet\ModbusFunction\MaskWriteRegisterRequest;
 use ModbusTcpClient\Packet\ModbusFunction\ReadCoilsRequest;
 use ModbusTcpClient\Packet\ModbusFunction\ReadExceptionStatusRequest;
 use ModbusTcpClient\Packet\ModbusFunction\ReadHoldingRegistersRequest;
+use ModbusTcpClient\Packet\ModbusFunction\ReadFifoQueueRequest;
 use ModbusTcpClient\Packet\ModbusFunction\ReadInputDiscretesRequest;
 use ModbusTcpClient\Packet\ModbusFunction\ReadInputRegistersRequest;
 use ModbusTcpClient\Packet\ModbusFunction\ReadWriteMultipleRegistersRequest;
@@ -68,6 +69,8 @@ class RequestFactory
                 return MaskWriteRegisterRequest::parse($binaryString);
             case ModbusPacket::READ_WRITE_MULTIPLE_REGISTERS: // 23 (0x17)
                 return ReadWriteMultipleRegistersRequest::parse($binaryString);
+            case ModbusPacket::READ_FIFO_QUEUE: // 24 (0x18)
+                return ReadFifoQueueRequest::parse($binaryString);
             default:
                 return new ErrorResponse(ModbusApplicationHeader::parse($binaryString), $functionCode, 1);
 
