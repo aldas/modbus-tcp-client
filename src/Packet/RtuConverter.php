@@ -43,7 +43,7 @@ final class RtuConverter
      * Converts binary string containing RTU response packet to Modbus TCP response instance
      *
      * @param string $binaryData rtu binary response
-     * @param array{no_crc_check?: bool, server_id_length?: int} $options FC17 server ID length defaults to one byte.
+     * @param array<string, bool> $options option to use during conversion
      * @return ModbusResponse converted Modbus TCP packet
      * @throws ParseException
      * @throws \Exception if it was not possible to gather sufficient entropy
@@ -66,15 +66,6 @@ final class RtuConverter
             }
         }
 
-        if (isset($data[2]) && Types::parseByte($data[1]) === ModbusPacket::REPORT_SERVER_ID && Types::parseByte($data[2]) === strlen($data) - 3) {
-            // RTU counts all response bytes. ReportServerIDResponse expects only the device-specific ID length.
-            $idLength = $options['server_id_length'] ?? 1;
-            if ($idLength < 1 || $idLength >= Types::parseByte($data[2])) {
-                throw new ParseException('Invalid server ID length for Report Server ID response');
-            }
-            $data[2] = Types::toByte($idLength);
-        }
-
         $packet = b''
             . Types::toRegister(random_int(0, Types::MAX_VALUE_UINT16)) // 2 bytes for transaction id
             . "\x00\x00" // 2 bytes for protocol id
@@ -89,7 +80,7 @@ final class RtuConverter
      * thrown with that modbus error information.
      *
      * @param string $binaryData rtu binary response
-     * @param array{no_crc_check?: bool, server_id_length?: int} $options FC17 server ID length defaults to one byte.
+     * @param array<string, bool> $options option to use during conversion
      * @return ModbusResponse
      * @throws \Exception
      */

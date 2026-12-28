@@ -297,23 +297,23 @@ class ResponseFactoryTest extends TestCase
             "\x00\x00" . // protocol id: 0000           (2 bytes)
             "\x00\x08" .  // length: 0008               (2 bytes) (8 bytes after this field)
             "\x11" . // unit id: 11                     (1 byte)
-            "\x11" . // function code: 0b               (1 byte)
-            "\x02" . // server id byte count            (1 bytes)
-            "\x01\x02" . // server id (0x0102)          (N bytes)
+            "\x11" . // function code: 11               (1 byte)
+            "\x05" . // byte count                      (1 byte)
+            "\x01" . // server id                       (1 byte)
             "\xFF" . // status: FF                      (1 bytes)
-            "\x03\x04" . // additional data (           (optionally N bytes)
+            "\x02\x03\x04" . // additional data         (N bytes)
             '';
 
         $packet = ResponseFactory::parseResponse($data);
         $this->assertEquals(ModbusPacket::REPORT_SERVER_ID, $packet->getFunctionCode());
 
-        $this->assertEquals("\x01\x02", $packet->getServerID());
-        $this->assertEquals([0x01, 0x02], $packet->getServerIDBytes());
+        $this->assertEquals("\x01", $packet->getServerID());
+        $this->assertEquals([0x01], $packet->getServerIDBytes());
 
         $this->assertEquals(0xFF, $packet->getStatus());
 
-        $this->assertEquals("\x03\x04", $packet->getAdditionalData());
-        $this->assertEquals([0x03, 0x04], $packet->getAdditionalDataBytes());
+        $this->assertEquals("\x02\x03\x04", $packet->getAdditionalData());
+        $this->assertEquals([0x02, 0x03, 0x04], $packet->getAdditionalDataBytes());
 
         $header = $packet->getHeader();
         $this->assertEquals(0x0138, $header->getTransactionId());
