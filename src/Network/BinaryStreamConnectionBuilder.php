@@ -34,9 +34,7 @@ class BinaryStreamConnectionBuilder extends BinaryStreamConnectionProperties
             };
         }
         if ($this->isCompleteCallback === null) {
-            $this->isCompleteCallback = static function ($binaryData, $streamIndex) {
-                return Packet::isCompleteLength($binaryData);
-            };
+            $this->isCompleteCallback = [Packet::class, 'isCompleteLength'];
         }
 
         return new BinaryStreamConnection($this);

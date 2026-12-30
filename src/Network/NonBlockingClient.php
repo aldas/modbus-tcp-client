@@ -212,8 +212,6 @@ class NonBlockingClient
 
     protected function getIsCompleteCallback(): callable
     {
-        return static function ($binaryData, $streamIndex) {
-            return Packet::isCompleteLength($binaryData);
-        };
+        return [Packet::class, 'isCompleteLength'];
     }
 }
