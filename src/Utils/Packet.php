@@ -58,6 +58,7 @@ final class Packet
             return true;
         }
         switch ($functionCode) {
+            case ModbusPacket::REPORT_SERVER_ID: // unit id (1), function code (1), byte count (1) and server data (N)
             case ModbusPacket::READ_COILS: //
             case ModbusPacket::READ_INPUT_DISCRETES: //
             case ModbusPacket::READ_HOLDING_REGISTERS: //

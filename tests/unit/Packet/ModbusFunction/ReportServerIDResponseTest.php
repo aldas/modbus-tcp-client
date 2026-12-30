@@ -12,11 +12,13 @@ class ReportServerIDResponseTest extends TestCase
 {
     protected function setUp(): void
     {
+        ReportServerIDResponse::$defaultServerIDLength = 2;
         Endian::$defaultEndian = Endian::LITTLE_ENDIAN; // packets are big endian. setting to default to little should not change output
     }
 
     protected function tearDown(): void
     {
+        ReportServerIDResponse::$defaultServerIDLength = 1;
         Endian::$defaultEndian = Endian::BIG_ENDIAN_LOW_WORD_FIRST;
     }
 
@@ -27,8 +29,8 @@ class ReportServerIDResponseTest extends TestCase
             "\x00\x00" . // protocol id: 0000           (2 bytes)
             "\x00\x08" .  // length: 0008               (2 bytes) (8 bytes after this field)
             "\x11" . // unit id: 11                     (1 byte)
-            "\x11" . // function code: 0b               (1 byte)
-            "\x02" . // server id byte count            (1 bytes)
+            "\x11" . // function code: 11               (1 byte)
+            "\x05" . // byte count                      (1 byte)
             "\x01\x02" . // server id (0x0102)          (N bytes)
             "\xFF" . // status: FF                      (1 bytes)
             "\x03\x04" . // additional data (           (optionally N bytes)
@@ -36,7 +38,7 @@ class ReportServerIDResponseTest extends TestCase
         $this->assertEquals(
             $payload,
             (new ReportServerIDResponse(
-                "\x02\x01\x02\xFF\x03\x04",
+                "\x05\x01\x02\xFF\x03\x04",
                 0x11,
                 0x0138,
             ))->__toString()
@@ -50,15 +52,15 @@ class ReportServerIDResponseTest extends TestCase
             "\x00\x00" . // protocol id: 0000           (2 bytes)
             "\x00\x06" .  // length: 0006               (2 bytes) (6 bytes after this field)
             "\x11" . // unit id: 11                     (1 byte)
-            "\x11" . // function code: 0b               (1 byte)
-            "\x02" . // server id byte count            (1 bytes)
+            "\x11" . // function code: 11               (1 byte)
+            "\x03" . // byte count                      (1 byte)
             "\x01\x02" . // server id (0x0102)          (N bytes)
             "\xFF" . // status: FF                      (1 bytes)
             ''; // no additional data
         $this->assertEquals(
             $payload,
             (new ReportServerIDResponse(
-                "\x02\x01\x02\xFF",
+                "\x03\x01\x02\xFF",
                 0x11,
                 0x0138,
             ))->__toString()
@@ -67,11 +69,11 @@ class ReportServerIDResponseTest extends TestCase
 
     public function testValidateServerIDbytesLengthTooShort()
     {
-        $this->expectExceptionMessage("too few bytes to be a complete report server id packet");
+        $this->expectExceptionMessage("Invalid byte count for Report Server ID response");
         $this->expectException(InvalidArgumentException::class);
 
         new ReportServerIDResponse(
-            "\x03\x01\x02\xFF",
+            "\x03\x01\x02",
             0x11,
             0x0138,
         );
@@ -80,7 +82,7 @@ class ReportServerIDResponseTest extends TestCase
     public function testOnPacketProperties()
     {
         $packet = new ReportServerIDResponse(
-            "\x02\x01\x02\xFF\x03\x04",
+            "\x05\x01\x02\xFF\x03\x04",
             0x11,
             0x0138,
         );
@@ -104,7 +106,7 @@ class ReportServerIDResponseTest extends TestCase
     public function testOnPacketPropertiesWithoutAdditionalData()
     {
         $packet = new ReportServerIDResponse(
-            "\x02\x01\x02\xFF",
+            "\x03\x01\x02\xFF",
             0x11,
             0x0138,
         );
@@ -128,7 +130,7 @@ class ReportServerIDResponseTest extends TestCase
     public function testWithStartAddress()
     {
         $packet = new ReportServerIDResponse(
-            "\x02\x01\x02\xFF\x03\x04",
+            "\x05\x01\x02\xFF\x03\x04",
             0x11,
             0x0138,
         );
