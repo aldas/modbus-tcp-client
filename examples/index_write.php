@@ -167,7 +167,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $v !== null) {
         $builder->setUri($deviceURI)
             ->setProtocol('serial')
             // delay this is crucial for some serial devices and delay needs to be long as 100ms (depending on the quantity)
-            // or you will experience read errors ("stream_select interrupted") or invalid CRCs
+            // or you will experience read errors ("stream_select failed") or invalid CRCs
             ->setDelayRead(100_000); // 100 milliseconds
     } else {
         $builder->setPort($port)->setHost($ip);
