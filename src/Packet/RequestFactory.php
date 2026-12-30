@@ -8,6 +8,7 @@ use ModbusTcpClient\Exception\ModbusException;
 use ModbusTcpClient\Packet\ModbusFunction\GetCommEventCounterRequest;
 use ModbusTcpClient\Packet\ModbusFunction\GetCommEventLogRequest;
 use ModbusTcpClient\Packet\ModbusFunction\MaskWriteRegisterRequest;
+use ModbusTcpClient\Packet\ModbusFunction\ReadDeviceIdentificationRequest;
 use ModbusTcpClient\Packet\ModbusFunction\ReadCoilsRequest;
 use ModbusTcpClient\Packet\ModbusFunction\ReadExceptionStatusRequest;
 use ModbusTcpClient\Packet\ModbusFunction\ReadHoldingRegistersRequest;
@@ -66,6 +67,8 @@ class RequestFactory
                 return ReportServerIDRequest::parse($binaryString);
             case ModbusPacket::MASK_WRITE_REGISTER: // 22 (0x16)
                 return MaskWriteRegisterRequest::parse($binaryString);
+            case ModbusPacket::ENCAPSULATED_INTERFACE_TRANSPORT: // 43 (0x2B)
+                return ReadDeviceIdentificationRequest::parse($binaryString);
             case ModbusPacket::READ_WRITE_MULTIPLE_REGISTERS: // 23 (0x17)
                 return ReadWriteMultipleRegistersRequest::parse($binaryString);
             default:
