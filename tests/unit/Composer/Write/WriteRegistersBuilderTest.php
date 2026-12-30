@@ -42,7 +42,7 @@ class WriteRegistersBuilderTest extends TestCase
             ->uint16(279, 4)
             ->int32(280, 2)
             ->uint32(282, 10)
-            // will be split into 2 requests as 1 request can return only range of 124 registers max
+            // will be split into 2 requests as 1 request can return only range of 123 registers max
             ->int64(450, 12)
             ->uint64(454, 13)
             // will be another request as uri is different for subsequent string register
@@ -75,7 +75,7 @@ class WriteRegistersBuilderTest extends TestCase
         $requests = WriteRegistersBuilder::newWriteMultipleRegisters('tcp://127.0.0.1:5022')
             ->allFromArray([
                 ['uri' => 'tcp://127.0.0.1:5022', 'type' => 'string', 'value' => 'Søren', 'address' => 0, 'length' => 10],
-                // will be split into 2 requests as 1 request can return only range of 124 registers max
+                // will be split into 2 requests as 1 request can return only range of 123 registers max
                 ['uri' => 'tcp://127.0.0.1:5022', 'type' => 'uint16', 'value' => 1, 'address' => 453],
                 ['uri' => 'tcp://127.0.0.1:5022', 'type' => 'uint16', 'value' => 1, 'address' => 454],
                 // will be another request as uri is different for subsequent string register
@@ -242,4 +242,14 @@ class WriteRegistersBuilderTest extends TestCase
         $this->assertFalse($builder->isNotEmpty());
     }
 
+    public function testSplitWritesBeforeAValueCrossesTheLimit(): void
+    {
+        $builder = WriteRegistersBuilder::newWriteMultipleRegisters('tcp://localhost');
+        for ($i = 0; $i < 122; $i++) {
+            $builder->uint16($i, 1);
+        }
+        $requests = $builder->uint32(122, 42)->build();
+        $this->assertCount(2, $requests);
+        $this->assertSame(122, $requests[1]->getRequest()->getStartAddress());
+    }
 }

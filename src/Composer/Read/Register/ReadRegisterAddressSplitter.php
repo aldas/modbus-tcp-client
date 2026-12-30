@@ -8,6 +8,14 @@ use ModbusTcpClient\Composer\AddressSplitter;
 
 class ReadRegisterAddressSplitter extends AddressSplitter
 {
+    public const MAX_REGISTERS_PER_MODBUS_REQUEST = 125;
+
+    protected function getMaxAddressesPerModbusRequest(): int
+    {
+        // AddressSplitter splits at the first disallowed quantity.
+        return static::MAX_REGISTERS_PER_MODBUS_REQUEST + 1;
+    }
+
     /** @var string */
     private string $requestClass;
 

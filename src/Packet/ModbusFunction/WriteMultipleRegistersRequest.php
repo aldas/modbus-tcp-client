@@ -59,10 +59,8 @@ class WriteMultipleRegistersRequest extends ProtocolDataUnitRequest implements M
     {
         parent::validate();
 
-        if ($this->registersCount === 0 || $this->registersCount > 124) {
-            // as request contain 1 byte field 'registersBytesSize' to indicate number of bytes to follow
-            // there is no way more than 124 words (124*2 bytes) can be written as this field would overflow
-            throw new InvalidArgumentException("registers count out of range (1-124): {$this->registersCount}", 3);
+        if ($this->registersCount === 0 || $this->registersCount > 123) {
+            throw new InvalidArgumentException("registers count out of range (1-123): {$this->registersCount}", 3);
         }
     }
 

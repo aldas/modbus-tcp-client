@@ -45,10 +45,10 @@ class ReadHoldingRegistersRequest extends ProtocolDataUnitRequest implements Mod
     public function validate(): void
     {
         parent::validate();
-        if (($this->quantity > 0 && $this->quantity <= 124)) {
+        if (($this->quantity > 0 && $this->quantity <= 125)) {
             return;
         }
-        throw new InvalidArgumentException("quantity is not set or out of range (0-124): {$this->quantity}", 3);
+        throw new InvalidArgumentException("quantity is not set or out of range (1-125): {$this->quantity}", 3);
     }
 
     public function getFunctionCode(): int
