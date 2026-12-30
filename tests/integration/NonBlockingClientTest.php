@@ -14,6 +14,34 @@ use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 class NonBlockingClientTest extends MockServerTestCase
 {
     #[RunInSeparateProcess]
+    public function testNamedRequestsWithFlatResponses(): void
+    {
+        [$result] = static::executeWithNonBlockingClient('8180000000050003020003', function ($uri) {
+            $requests = ReadRegistersBuilder::newReadHoldingRegisters($uri)->int16(256, 'temperature')->build();
+
+            return ['plc1' => $requests[0]];
+        });
+
+        $this->assertSame(['temperature' => 3], $result->getData());
+    }
+
+    #[RunInSeparateProcess]
+    public function testPerCallResponseFormatOverridesClientDefault(): void
+    {
+        static::executeWithMockServer('8180000000050003020003', function ($port) {
+            $host = getenv('MOCKSERVER_BIND_ADDRESS') ?: '127.0.0.1';
+            $requests = ReadRegistersBuilder::newReadHoldingRegisters("tcp://{$host}:{$port}")
+                ->int16(256, 'temperature')
+                ->build();
+            $result = (new NonBlockingClient())->sendRequests([42 => $requests[0]], [
+                NonBlockingClient::OPT_FLAT_REQUEST_RESPONSE => false,
+            ]);
+
+            $this->assertSame([42 => ['temperature' => 3]], $result->getData());
+        });
+    }
+
+    #[RunInSeparateProcess]
     public function testSendReadRequests()
     {
         $mockResponse = '8180000000050003020003'; // respond with 1 WORD (2 bytes) [0, 3]
