@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ModbusTcpClient\Network;
 
+use ModbusTcpClient\Utils\Packet;
 use Psr\Log\LoggerInterface;
 
 trait StreamHandler
@@ -69,7 +70,7 @@ trait StreamHandler
 
                 $streamIndex = $streamMap[$streamId] ?? null;
                 if ($streamIndex !== null) {
-                    $data = fread($stream, 256); // read max 256 bytes
+                    $data = fread($stream, Packet::MAX_TCP_ADU_LENGTH);
                     if ($data === false) {
                         throw new IOException('fread error during receiveFrom');
                     }

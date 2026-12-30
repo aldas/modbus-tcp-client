@@ -16,9 +16,20 @@ use ModbusTcpClient\Utils\Packet;
 class NonBlockingClient
 {
     use StreamHandler;
+    use IoPollStreamHandler;
 
     public const OPT_FLAT_REQUEST_RESPONSE = 'flatRequestResponse';
     public const OPT_THROW_ON_ERROR = 'throwOnError';
+
+    /**
+     * Opt in to Io\Poll for multi-stream batches on PHP 8.6+.
+     * Single streams and runtimes without Io\Poll use stream_select().
+     *
+     * @see https://www.php.net/manual/en/book.io.php
+     */
+    public const OPT_USE_IO_POLL = 'useIoPoll';
+
+    private bool $ioPollSupported;
 
     /**
      * @var array<string, mixed>
@@ -33,6 +44,7 @@ class NonBlockingClient
      */
     public function __construct(?array $options = null)
     {
+        $this->ioPollSupported = self::supportsIoPoll();
         $this->options = $this->getMergeOptions($options);
     }
 
@@ -68,10 +80,7 @@ class NonBlockingClient
                 $readStreams[$indexOrKey] = $connection->getStream();
             }
 
-            $logger = $options['logger'] ?? null;
-            $readTimeoutSec = $options['readTimeoutSec'] ?? null;
-
-            $responsePackets = $this->receiveFrom($readStreams, $readTimeoutSec, $logger);
+            $responsePackets = $this->receiveBatch($readStreams, $options);
 
             // extract values and match them old indexes as function argument had to maintain reliable 'order'
             $result = [];
@@ -137,10 +146,7 @@ class NonBlockingClient
                 $readStreams[$indexOrKey] = $connection->getStream();
             }
 
-            $logger = $options['logger'] ?? null;
-            $readTimeoutSec = $options['readTimeoutSec'] ?? null;
-
-            $responsePackets = $this->receiveFrom($readStreams, $readTimeoutSec, $logger);
+            $responsePackets = $this->receiveBatch($readStreams, $options);
 
             // extract values and match them old indexes as function argument had to maintain reliable 'order'
             $result = [];
@@ -208,6 +214,23 @@ class NonBlockingClient
             return array_merge($this->options, $options);
         }
         return $this->options;
+    }
+
+    /**
+     * @param resource[] $streams
+     * @param array<string, mixed> $options
+     * @return string[]
+     */
+    private function receiveBatch(array $streams, array $options): array
+    {
+        $logger = $options['logger'] ?? null;
+        $timeout = $options['readTimeoutSec'] ?? null;
+
+        if ($this->ioPollSupported && !empty($options[self::OPT_USE_IO_POLL]) && \count($streams) > 1) {
+            return $this->receiveFromPoll($streams, $timeout, $logger);
+        }
+
+        return $this->receiveFrom($streams, $timeout, $logger);
     }
 
     protected function getIsCompleteCallback(): callable

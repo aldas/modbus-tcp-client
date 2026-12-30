@@ -104,6 +104,15 @@ class StreamHandlerTest extends TestCase
         $this->assertSame([$prefix . "\x30"], (new ForTestStreamHandler())->receiveFrom(['stream']));
     }
 
+    public function testReceivesMaximumTcpFrame(): void
+    {
+        $frame = pack('nnnC', 1, 0, 254, 1) . str_repeat("\x01", 253);
+        self::assertSame(strlen($frame), Packet::MAX_TCP_ADU_LENGTH);
+        [$stream, $peer] = stream_socket_pair(STREAM_PF_UNIX, STREAM_SOCK_STREAM, 0);
+        fwrite($peer, $frame);
+        self::assertSame([$frame], (new ForTestStreamHandler())->receiveFrom([$stream]));
+    }
+
     public function testReturnData()
     {
         // full packet is received with 2 fread calls (tcp packet fragmentation example)
