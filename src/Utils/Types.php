@@ -423,11 +423,16 @@ final class Types
      */
     public static function parseAsciiStringFromRegister(string $binaryData, int $length = 0, ?int $fromEndian = null): string
     {
-        return Types::parseStringFromRegister($binaryData, $length, Charset::$defaultCharset, $fromEndian);
+        // The ASCII API reads consecutive registers in address order even when
+        // the PLC uses low-word-first ordering for numeric values.
+        $byteOrder = Endian::getCurrentEndianness($fromEndian) & ~Endian::LOW_WORD_FIRST;
+        return Types::parseStringFromRegister($binaryData, $length, Charset::$defaultCharset, $byteOrder);
     }
 
     /**
      * Parse string from registers to utf-8 string.
+     * Pass LOW_WORD_FIRST explicitly for fields written in reversed word order.
+     * With no explicit order, preserve the historical sequential read behavior.
      *
      * @param string $binaryData binary string representing register (words) contents
      * @param int $length number of characters to parse from data
@@ -437,8 +442,19 @@ final class Types
      */
     public static function parseStringFromRegister(string $binaryData, int $length, ?string $fromEncoding = null, ?int $fromEndian = null): string
     {
-        $data = $binaryData;
+        if ($fromEndian !== null && ($fromEndian & Endian::LOW_WORD_FIRST)) {
+            // Only reverse words in this field. The encoder pads unused registers at the end.
+            if ($length > 0) {
+                $binaryData = substr($binaryData, 0, $length + ($length % 2));
+            }
+            $words = str_split($binaryData, 2);
+            while (end($words) === "\x00\x00") {
+                array_pop($words);
+            }
+            $binaryData = implode('', array_reverse($words));
+        }
 
+        $data = $binaryData;
         $fromEndian = Endian::getCurrentEndianness($fromEndian);
         if ($fromEndian & Endian::BIG_ENDIAN) {
 
@@ -693,6 +709,10 @@ final class Types
 
             $toEndian = Endian::getCurrentEndianness($toEndian);
             if ($toEndian & Endian::LOW_WORD_FIRST) {
+                // Keep the last character and its terminator in the same word.
+                if (strlen($string) % 2 !== 0) {
+                    $words[count($words) - 1] .= "\x00";
+                }
                 $words = array_reverse($words);
             }
 
